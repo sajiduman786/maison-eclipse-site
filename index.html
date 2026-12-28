@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maison Éclipse : extraits de parfum</title>
+  <meta name="description" content="Maison Éclipse, extraits de parfum." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Ouverture : l'éclipse devient le logo au fil du défilement.
+       La section est haute (le défilement fait avancer le film) et la scène reste collée à l'écran.
+       Le canvas est ajouté par js/eclipse-intro.js. -->
+  <section class="intro" id="intro" aria-label="Maison Éclipse">
+    <div class="intro-stage">
+      <h1 class="visually-hidden">Maison Éclipse, extrait de parfum</h1>
+
+      <!-- Montré seulement si la 3D ne peut pas s'afficher -->
+      <div class="intro-fallback" aria-hidden="true">
+        <span class="fb-name">MAISON<br />ÉCLIPSE</span>
+        <span class="fb-sub">EXTRAIT DE PARFUM</span>
+      </div>
+
+      <!-- Texte qui apparaît entre deux moments du défilement (0 = haut, 1 = fin de la section) -->
+      <p class="intro-caption" data-from="0.1" data-to="0.24">Quand la lumière s'efface…</p>
+
+      <div class="intro-hint" aria-hidden="true">Faites défiler<span class="hint-line"></span></div>
+    </div>
+  </section>
+
+  <!-- Après l'éclipse, le site est illuminé : fond ivoire et doré -->
+  <div class="clair">
+  <!-- Le flacon en 3D, que l'on peut faire tourner. Le canvas est ajouté par js/bottle.js. -->
+  <section class="flacon" id="flacon" aria-labelledby="flacon-titre">
+    <div class="flacon-vue" id="flacon-vue">
+      <!-- Silhouette montrée pendant le chargement, et pour de bon si la 3D ne s'affiche pas -->
+      <div class="flacon-poster" aria-hidden="true"><span class="p-cap"></span><span class="p-body"></span></div>
+    </div>
+    <div class="flacon-texte">
+      <p class="surtitre">Le flacon</p>
+      <h2 id="flacon-titre">Extrait de parfum<br />50 ml</h2>
+      <p>Un verre rectangulaire épais, un bouchon doré et le logo Maison Éclipse en relief.</p>
+      <p class="flacon-aide">Faites-le tourner avec la souris, le doigt ou les flèches du clavier.</p>
+      <p class="flacon-note">Aperçu 3D provisoire, en attendant le modèle du vrai flacon.</p>
+    </div>
+  </section>
+
+  <main id="parfums" class="parfums">
+    <h2>Nos extraits</h2>
+    <p class="parfums-intro">Exemples de cases à remplacer par vos vrais parfums.</p>
+    <ul class="grid">
+      <li class="card"><a href="#"><span class="card-name">Parfum un</span><span class="card-notes">Notes à venir</span></a></li>
+      <li class="card"><a href="#"><span class="card-name">Parfum deux</span><span class="card-notes">Notes à venir</span></a></li>
+      <li class="card"><a href="#"><span class="card-name">Parfum trois</span><span class="card-notes">Notes à venir</span></a></li>
+    </ul>
+  </main>
+  </div>
+
+  <script type="module">
+    const section = document.querySelector("#intro");
+    // three.js est chargé après la page, pour ne jamais retarder l'affichage.
+    const go = async () => {
+      try {
+        const { startEclipseIntro } = await import("./js/eclipse-intro.js");
+        startEclipseIntro(section, { stage: section.querySelector(".intro-stage") });
+      } catch (e) {
+        // three.js indisponible (pas de réseau, vieux navigateur) : logo en texte.
+        section.classList.add("is-fallback");
+      }
+    };
+    // Le flacon : se charge tout seul quand on s'approche de la section.
+    const flacon = async () => {
+      try {
+        const { createBottle } = await import("./js/bottle.js");
+        createBottle(document.querySelector("#flacon-vue"));
+      } catch (e) {
+        // la silhouette reste affichée
+      }
+    };
+    const toutLancer = () => { go(); flacon(); };
+    if (document.readyState === "complete") toutLancer(); else addEventListener("load", toutLancer);
+  </script>
+</body>
+</html>

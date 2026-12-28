@@ -1,0 +1,142 @@
+:root {
+  --noir: #000;
+  --blanc: #f4f1ea;
+  --or: #c9a96e;
+  --ivoire: #f7f2e8; /* doit rester identique à la couleur de fin du shader (eclipse-shader.js) */
+  --or-fonce: #9a7a3e; /* doré plus profond, lisible pour du texte sur ivoire */
+  --encre: #1d1a15; /* texte sombre chaud sur ivoire */
+  --serif: "Crimson Text", Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--noir); color: var(--blanc); font-family: var(--serif); scroll-behavior: smooth; }
+body { margin: 0; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+/* ---------- Ouverture (pilotée par le défilement) ---------- */
+/* La section est haute : chaque écran de défilement fait avancer le film. La scène reste collée en haut. */
+.intro {
+  position: relative; height: 520vh; height: 520svh;
+  /* noir au début, ivoire à la fin : aucun liseré ne se voit à la jonction avec la suite du site */
+  background: linear-gradient(var(--noir) 0 50%, var(--ivoire) 50%);
+}
+.intro-stage { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; }
+.intro-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  pointer-events: none; opacity: 0; transition: opacity 1.2s ease;
+}
+.intro.is-ready .intro-canvas { opacity: 1; }
+.intro.is-fallback { height: auto; }
+
+.intro-caption {
+  position: absolute; left: 0; right: 0; bottom: 11%;
+  margin: 0; padding: 0 24px; text-align: center;
+  font-style: italic; font-size: clamp(1.2rem, 2.6vw, 1.9rem); letter-spacing: 0.08em;
+  color: var(--blanc); opacity: 0; pointer-events: none;
+  text-shadow: 0 0 24px rgba(0, 0, 0, 0.9);
+}
+
+.intro-hint {
+  position: absolute; left: 50%; bottom: clamp(18px, 4vh, 40px); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  font-size: 0.75rem; letter-spacing: 0.4em; text-transform: uppercase; padding-left: 0.4em;
+  color: var(--or); pointer-events: none; white-space: nowrap;
+}
+.hint-line { width: 1px; height: 42px; background: linear-gradient(var(--or), transparent); transform-origin: top; animation: hint 2.2s ease-in-out infinite; }
+@keyframes hint { 0% { transform: scaleY(0); opacity: 1; } 60% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hint-line { animation: none; } }
+/* Logo en texte, si la 3D ne s'affiche pas */
+.intro-fallback {
+  position: absolute; inset: 0;
+  display: none;
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  text-align: center; color: var(--or);
+}
+.intro.is-fallback .intro-fallback { display: flex; }
+.fb-name { font-weight: 600; font-size: clamp(2.4rem, 8vw, 5.5rem); letter-spacing: 0.35em; line-height: 1.15; padding-left: 0.35em; }
+.fb-sub { font-size: clamp(0.8rem, 2vw, 1.2rem); letter-spacing: 0.45em; color: var(--blanc); padding-left: 0.45em; }
+
+/* ---------- Flacon 3D ---------- */
+.flacon {
+  max-width: 1100px; margin: 0 auto;
+  padding: clamp(64px, 10vw, 120px) 24px 0;
+  display: grid; gap: clamp(24px, 5vw, 64px); align-items: center;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.flacon-vue {
+  position: relative; aspect-ratio: 4 / 5; width: 100%;
+}
+.flacon-vue canvas:focus-visible { outline: 1px solid var(--or); outline-offset: 4px; }
+.flacon-poster {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.p-cap { width: 18%; aspect-ratio: 32 / 30; background: linear-gradient(90deg, #8c7548, var(--or), #e6cf9c, #a88b55); border-radius: 3px; }
+.p-body {
+  width: 28%; aspect-ratio: 50 / 85; margin-top: 4%; border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(180deg, transparent 22%, rgba(232, 207, 143, 0.35) 22%), rgba(255, 255, 255, 0.04);
+}
+.surtitre { margin: 0 0 0.8rem; letter-spacing: 0.35em; text-transform: uppercase; font-size: 0.85rem; opacity: 0.7; }
+.flacon h2 {
+  margin: 0 0 1.2rem; font-weight: 600; font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.15;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--or);
+}
+.flacon-texte p { font-size: 1.15rem; line-height: 1.6; }
+.flacon-aide { opacity: 0.6; font-size: 1rem !important; }
+.flacon-note { opacity: 0.45; font-size: 0.9rem !important; font-style: italic; }
+@media (max-width: 720px) {
+  .flacon { grid-template-columns: 1fr; text-align: center; }
+  .flacon-vue { max-width: 420px; margin: 0 auto; }
+}
+
+/* ---------- Parfums (exemple) ---------- */
+.parfums { max-width: 1100px; margin: 0 auto; padding: clamp(64px, 10vw, 120px) 24px; }
+.parfums h2 {
+  font-weight: 600; font-size: clamp(1.8rem, 4vw, 2.6rem);
+  letter-spacing: 0.2em; text-transform: uppercase; text-align: center; color: var(--or); margin: 0 0 0.6em;
+}
+.parfums-intro { text-align: center; opacity: 0.6; margin: 0 0 3rem; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.card a {
+  display: flex; flex-direction: column; gap: 0.6rem; justify-content: flex-end;
+  aspect-ratio: 3 / 4; padding: 28px;
+  border: 1px solid rgba(201, 169, 110, 0.35);
+  color: var(--blanc); text-decoration: none;
+  background: linear-gradient(180deg, #050505, #0d0b08);
+  transition: border-color 0.3s ease;
+}
+.card a:hover, .card a:focus-visible { border-color: var(--or); }
+.card-name { font-weight: 600; font-size: 1.5rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--or); }
+.card-notes { opacity: 0.7; }
+
+/* ---------- Site illuminé : ivoire et doré ---------- */
+.clair { position: relative; background: var(--ivoire); color: var(--encre); }
+/* recouvre la dernière ligne de pixels du canvas, souvent coupée à la jonction */
+.clair::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 4px; background: var(--ivoire); }
+.clair .flacon h2,
+.clair .parfums h2,
+.clair .card-name { color: var(--or-fonce); }
+.clair .surtitre { color: var(--or-fonce); opacity: 1; }
+.clair .flacon-aide { opacity: 0.7; }
+.clair .flacon-note { opacity: 0.6; }
+.clair .flacon h2::after,
+.clair .parfums h2::after {
+  content: ""; display: block; width: 64px; height: 1px; margin-top: 0.5em;
+  background: linear-gradient(90deg, var(--or), transparent);
+}
+.clair .parfums h2::after { margin: 0.5em auto 0; background: linear-gradient(90deg, transparent, var(--or), transparent); }
+.clair .p-body { border-color: rgba(154, 122, 62, 0.45); background: linear-gradient(180deg, transparent 22%, rgba(201, 169, 110, 0.35) 22%), rgba(255, 255, 255, 0.5); }
+.clair .card a {
+  color: var(--encre);
+  border-color: rgba(201, 169, 110, 0.55);
+  background: linear-gradient(180deg, #fffdf8, #f1e9d8);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 18px 40px -28px rgba(120, 92, 40, 0.45);
+}
+.clair .card a:hover, .clair .card a:focus-visible { border-color: var(--or-fonce); }
+.clair .card-notes { opacity: 0.75; }
+@media (max-width: 720px) { .clair .flacon h2::after { margin: 0.5em auto 0; } }
