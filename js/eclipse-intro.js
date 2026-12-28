@@ -25,7 +25,9 @@ const s = (a, b, v) => {
 };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-export function startEclipseIntro(section, { stage }) {
+// onReady(ok) : appelé quand l'éclipse est prête à être montrée (ok = true) ou qu'elle ne peut pas s'afficher (ok = false).
+// Sert à lever le rideau d'ouverture (js/motion.js) au bon moment.
+export function startEclipseIntro(section, { stage, onReady = () => {} }) {
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const dpr = window.devicePixelRatio || 1;
 
@@ -34,6 +36,7 @@ export function startEclipseIntro(section, { stage }) {
     renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
   } catch (e) {
     section.classList.add("is-fallback");
+    onReady(false);
     return null;
   }
   // Le shader donne déjà des couleurs prêtes pour l'écran : aucune conversion en plus.
@@ -145,13 +148,11 @@ export function startEclipseIntro(section, { stage }) {
 
   // Textes qui apparaissent pendant le défilement
   const legendes = [...section.querySelectorAll("[data-from]")].map((el) => ({ el, de: +el.dataset.from, a: +el.dataset.to, o: -1 }));
-  const indice = section.querySelector(".intro-hint");
   function textes(p) {
     for (const l of legendes) {
       const o = Math.min(s(l.de, l.de + 0.04, p), 1 - s(l.a - 0.04, l.a, p));
       if (Math.abs(o - l.o) > 0.005) { l.el.style.opacity = o.toFixed(3); l.o = o; }
     }
-    if (indice) indice.style.opacity = (1 - s(0, 0.06, p)).toFixed(3);
   }
 
   let pret = false, visible = true, boucle = false, montre = 0, vie = 0, avant = 0, lent = 1 / 60, images = 0, arret = 0;
@@ -239,10 +240,12 @@ export function startEclipseIntro(section, { stage }) {
       dessinerUneFois();
       section.classList.add("is-ready");
       demarrer();
+      onReady(true);
     })
     .catch(() => {
       canvas.remove();
       section.classList.add("is-fallback");
+      onReady(false);
     });
 
   return { redraw: dessinerUneFois };

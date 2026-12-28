@@ -60,45 +60,104 @@ function entete() {
 }
 
 // ---------- Accueil : le flacon 3D et le choix de la référence ----------
+// `collection` est partagé avec js/motion.js : sur grand écran, le défilement choisit la référence
+// (motion.js remplace alors `surChoix` pour qu'un clic fasse défiler jusqu'à elle).
+export const collection = { index: -1, bouteille: null, surChoix: null, afficher: () => {} };
+
+const num = (i) => String(i + 1).padStart(2, "0");
+
 function accueil() {
   const zone = document.querySelector("#collection");
   if (!zone) return;
+  const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const vue = zone.querySelector(".flacon-vue");
   const titre = zone.querySelector("#flacon-titre"), type = zone.querySelector(".flacon-type");
   const accroche = zone.querySelector(".flacon-accroche"), notes = zone.querySelector(".flacon-notes");
   const voir = zone.querySelector(".flacon-voir"), choix = zone.querySelector(".choix");
+  const actuel = zone.querySelector(".cn-actuel");
+  zone.querySelector(".cn-total").textContent = num(PARFUMS.length - 1);
 
   choix.innerHTML = PARFUMS.map((p) =>
     `<button type="button" data-id="${p.id}" style="--etiquette:${p.couleurs.etiquette};--dorure:${p.couleurs.filet}" aria-pressed="false">
       <span class="pastille" aria-hidden="true"></span><span>${esc(p.nom)}</span>
     </button>`).join("");
 
-  let bouteille = null;
-  const montrer = (p) => {
+  const remplir = (p) => {
     titre.textContent = p.nom;
     type.textContent = p.type;
     accroche.textContent = p.accroche;
     notes.innerHTML = resumeNotes(p);
+  };
+
+  // Les textes changent avec un fondu : l'ancien monte et se floute, le nouveau arrive du bas.
+  // Un changement interrompu (défilement rapide, redimensionnement) ne doit jamais laisser un texte périmé :
+  // on remplit toujours avec la référence la plus récente, et une vérification finale remet tout d'aplomb.
+  const bloc = [titre, type, accroche, notes];
+  const derniere = () => PARFUMS[collection.index];
+  let garde = 0;
+  const verifier = () => {
+    if (titre.textContent !== derniere().nom) remplir(derniere());
+    window.gsap?.set(bloc, { clearProps: "opacity,visibility,transform,filter" });
+  };
+  function afficher(i) {
+    if (i === collection.index || !PARFUMS[i]) return;
+    const premier = collection.index < 0;
+    collection.index = i;
+    const p = PARFUMS[i];
     voir.href = lien(p);
     voir.querySelector("span").textContent = p.nom;
-    vue.style.setProperty("--etiquette", p.couleurs.etiquette);
-    vue.style.setProperty("--dorure", p.couleurs.filet);
+    actuel.textContent = num(i);
+    zone.style.setProperty("--etiquette", p.couleurs.etiquette);
+    zone.style.setProperty("--dorure", p.couleurs.filet);
     for (const b of choix.children) b.setAttribute("aria-pressed", String(b.dataset.id === p.id));
-    bouteille?.show(p.id);
-  };
+    collection.bouteille?.show(p.id);
+
+    const gsap = window.gsap;
+    if (premier || !gsap || calme) return remplir(p);
+    gsap.killTweensOf(bloc);
+    clearTimeout(garde);
+    garde = setTimeout(verifier, 1500);
+    gsap.to(bloc, {
+      y: -16, autoAlpha: 0, filter: "blur(6px)", duration: 0.28, stagger: 0.035, ease: "power2.in",
+      onComplete() {
+        remplir(derniere());
+        gsap.fromTo(bloc, { y: 26, autoAlpha: 0, filter: "blur(6px)" },
+          { y: 0, autoAlpha: 1, filter: "blur(0px)", duration: 0.7, stagger: 0.06, ease: "power3.out", clearProps: "filter" });
+      },
+    });
+  }
+  collection.afficher = afficher;
+
   choix.addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (b) montrer(parfum(b.dataset.id));
+    if (!b) return;
+    const i = PARFUMS.findIndex((p) => p.id === b.dataset.id);
+    collection.surChoix ? collection.surChoix(i) : afficher(i);
   });
-  montrer(PARFUMS[0]);
+  afficher(0);
   flacon3d(vue, PARFUMS[0].id).then((b) => {
-    bouteille = b;
-    const id = choix.querySelector('[aria-pressed="true"]')?.dataset.id;
-    if (b && id) b.show(id);
+    collection.bouteille = b;
+    if (b && collection.index > 0) b.show(PARFUMS[collection.index].id);
     b?.precharger();
   });
 
-  document.querySelector("#references .grille").innerHTML = PARFUMS.map(carte).join("");
+  // Galerie horizontale des références
+  document.querySelector(".gh-liste").innerHTML = PARFUMS.map((p, i) => `<li class="gh-carte">
+    <a href="${lien(p)}" data-curseur="Voir">
+      <span class="gh-num" aria-hidden="true">${num(i)}</span>
+      <span class="gh-photo"><img src="${image(p, "flacon")}" alt="" width="700" height="1000" loading="lazy" decoding="async" /></span>
+      <span class="gh-info">
+        <span class="ref-type">${esc(p.type)}</span>
+        <span class="ref-nom">${esc(p.nom)}</span>
+        <span class="ref-accroche">${esc(p.accroche)}</span>
+        <span class="ref-lien">Voir la fiche</span>
+      </span>
+    </a>
+  </li>`).join("");
+
+  // Bandeau des noms : deux fois la même suite, pour qu'elle boucle sans couture
+  const suite = `<span class="bandeau-suite">${PARFUMS.map((p) => `<span>${esc(p.nom)}</span><span class="bd-sep"></span>`).join("")}</span>`;
+  document.querySelector(".bandeau-rail").innerHTML = suite + suite;
 }
 
 // ---------- Fiche produit (parfum.html?ref=...) ----------
@@ -123,7 +182,7 @@ function fiche() {
   racine.innerHTML = `
     <nav class="fil" aria-label="Fil d'Ariane"><a href="index.html#references">Nos références</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.nom)}</span></nav>
     <div class="fiche-haut">
-      <div class="flacon-vue" id="fiche-vue">
+      <div class="flacon-vue" id="fiche-vue" data-curseur="Tourner">
         <div class="flacon-poster" aria-hidden="true"><span class="p-cap"></span><span class="p-col"></span><span class="p-body"><span class="p-etiquette"></span></span></div>
       </div>
       <div class="fiche-texte">
@@ -137,7 +196,7 @@ function fiche() {
           <div><dt>Contenance</dt><dd>${aVenir(p.contenance)}</dd></div>
           <div><dt>Prix</dt><dd>${aVenir(p.prix)}</dd></div>
         </dl>
-        <a class="bouton" href="index.html#contact">Nous contacter</a>
+        <a class="bouton magnetique" href="index.html#contact">Nous contacter</a>
         <p class="flacon-aide">Faites tourner le flacon avec la souris, le doigt ou les flèches du clavier.</p>
       </div>
     </div>

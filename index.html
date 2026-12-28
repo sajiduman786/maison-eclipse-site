@@ -6,8 +6,20 @@
   <title>Maison Éclipse : extraits de parfum</title>
   <meta name="description" content="Maison Éclipse, extraits de parfum : Blanche Bête, Santal de Paris, Ruby by Kajal et Maison Éclipse." />
   <meta name="theme-color" content="#000000" />
+  <!-- Les animations GSAP sont actives : le rideau d'ouverture est montré (retiré au plus tard après 9 s, quoi qu'il arrive) -->
+  <script>
+    (() => {
+      const r = document.documentElement;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      r.classList.add("anim");
+      setTimeout(() => r.classList.add("rideau-leve"), 9000);
+      // arrivée depuis une autre page du site : le rideau de page couvre l'écran puis se lève (js/motion.js)
+      try { if (sessionStorage.getItem("me-transition") === "1") { r.classList.add("en-transition"); setTimeout(() => r.classList.remove("en-transition"), 4000); } } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">
@@ -18,11 +30,33 @@
       }
     }
   </script>
+  <!-- GSAP + ScrollTrigger + SplitText (animations), Lenis (défilement doux) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
 </head>
-<body>
+<body class="page-accueil">
   <a class="evitement" href="#collection">Aller à la collection</a>
 
-  <!-- En-tête : caché pendant l'éclipse, il apparaît quand le site s'illumine (js/site.js) -->
+  <!-- Rideau d'ouverture : un anneau d'or se dessine pendant le chargement, puis il devient le Soleil de l'éclipse -->
+  <div class="rideau-ouverture" aria-hidden="true">
+    <svg class="ro-anneau" viewBox="0 0 200 200">
+      <circle class="ro-trace" cx="100" cy="100" r="98" />
+      <circle class="ro-or" cx="100" cy="100" r="98" pathLength="1" />
+    </svg>
+    <div class="ro-disque"></div>
+    <p class="ro-marque">Maison Éclipse</p>
+    <p class="ro-compte"><span>0</span>%</p>
+  </div>
+
+  <!-- Rideau des changements de page (fiche parfum) -->
+  <div class="rideau-page" aria-hidden="true"><span></span></div>
+
+  <!-- Curseur doré (ordinateurs seulement) -->
+  <div class="curseur" aria-hidden="true"><span class="curseur-point"></span><span class="curseur-anneau"><span class="curseur-texte"></span></span></div>
+
+  <!-- En-tête : caché pendant l'éclipse, il apparaît quand le site s'illumine -->
   <header class="entete est-cache">
     <a class="marque" href="#accueil" aria-label="Maison Éclipse, accueil">Maison <span>Éclipse</span></a>
     <button class="menu-bouton" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
@@ -34,65 +68,110 @@
     </nav>
   </header>
 
-  <!-- Ouverture : l'éclipse devient le logo au fil du défilement.
-       La section est haute (le défilement fait avancer le film) et la scène reste collée à l'écran.
-       Le canvas est ajouté par js/eclipse-intro.js. -->
+  <!-- 1. Hero : l'éclipse devient le logo au fil du défilement (js/eclipse-intro.js) -->
   <section class="intro" id="intro" aria-label="Maison Éclipse">
     <div class="intro-stage">
       <h1 class="visually-hidden">Maison Éclipse, extrait de parfum</h1>
 
-      <!-- Montré seulement si la 3D ne peut pas s'afficher -->
       <div class="intro-fallback" aria-hidden="true">
         <span class="fb-name">MAISON<br />ÉCLIPSE</span>
         <span class="fb-sub">EXTRAIT DE PARFUM</span>
       </div>
 
-      <!-- Texte qui apparaît entre deux moments du défilement (0 = haut, 1 = fin de la section) -->
-      <p class="intro-caption" data-from="0.1" data-to="0.24">Quand la lumière s'efface…</p>
+      <!-- Cadre du hero : il entre après le rideau et s'efface dès qu'on défile -->
+      <div class="intro-cadre" aria-hidden="true">
+        <span class="ic-coin ic-hg">Maison Éclipse</span>
+        <span class="ic-coin ic-hd">Extraits de parfum</span>
+        <span class="ic-coin ic-bg">I — L'éclipse</span>
+        <span class="ic-coin ic-bd">IV références</span>
+      </div>
 
-      <div class="intro-hint" aria-hidden="true">Faites défiler<span class="hint-line"></span></div>
+      <!-- Phrases qui accompagnent l'éclipse, entre deux moments du défilement (0 = haut, 1 = fin de la section) -->
+      <p class="intro-caption" data-from="0.1" data-to="0.22">Quand la lumière s'efface…</p>
+      <p class="intro-caption" data-from="0.27" data-to="0.4">le ciel retient son souffle.</p>
+
+      <div class="intro-hint" aria-hidden="true"><span class="hint-in">Faites défiler<span class="hint-line"></span></span></div>
     </div>
   </section>
 
-  <!-- Après l'éclipse, le site est illuminé : fond ivoire et doré -->
+  <!-- Le site illuminé : ivoire et doré -->
   <div class="clair">
+
+    <!-- 2. Manifeste : les mots s'allument au défilement, deux photos flottent en profondeur -->
     <section class="ouverture" id="accueil" aria-labelledby="ouverture-titre">
-      <p class="surtitre">Maison de parfum</p>
-      <h2 id="ouverture-titre" class="manifeste">Des extraits nés de l'instant<br />où la lumière s'efface.</h2>
-      <a class="bouton" href="#collection">Découvrir la collection</a>
+      <figure class="flottant flottant-a" data-vitesse="-0.25"><img src="assets/parfums/blanche-bete/flacon.jpg" alt="" width="700" height="1000" loading="lazy" decoding="async" /></figure>
+      <figure class="flottant flottant-b" data-vitesse="0.2"><img src="assets/parfums/santal-de-paris/flacon.jpg" alt="" width="700" height="1000" loading="lazy" decoding="async" /></figure>
+      <p class="surtitre revele">Maison de parfum</p>
+      <h2 id="ouverture-titre" class="manifeste">Des extraits nés de l'instant où la lumière s'efface, et où tout devient plus intense.</h2>
+      <a class="bouton magnetique revele" href="#collection">Découvrir la collection</a>
     </section>
 
-    <!-- Le flacon en 3D, que l'on fait tourner, et le choix de la référence (js/site.js et js/bottle.js) -->
-    <section class="flacon" id="collection" aria-labelledby="flacon-titre">
-      <div class="flacon-vue" id="flacon-vue">
-        <!-- Silhouette montrée pendant le chargement, et pour de bon si la 3D ne s'affiche pas -->
-        <div class="flacon-poster" aria-hidden="true"><span class="p-cap"></span><span class="p-col"></span><span class="p-body"><span class="p-etiquette"></span></span></div>
-      </div>
-      <div class="flacon-texte">
-        <p class="surtitre">La collection</p>
-        <h2 id="flacon-titre" aria-live="polite">Blanche Bête</h2>
-        <p class="flacon-type">Eau de peau</p>
-        <p class="flacon-accroche"></p>
-        <div class="flacon-notes"></div>
-        <div class="choix" role="group" aria-label="Choisir une référence"></div>
-        <a class="bouton flacon-voir" href="parfum.html?ref=blanche-bete">Voir la fiche <span class="visually-hidden">Blanche Bête</span></a>
-        <p class="flacon-aide">Faites tourner le flacon avec la souris, le doigt ou les flèches du clavier.</p>
+    <!-- 3. La collection : le flacon 3D reste à l'écran, le défilement fait défiler les quatre références -->
+    <section class="collection" id="collection" aria-labelledby="flacon-titre">
+      <div class="collection-scene">
+        <div class="collection-vue">
+          <div class="flacon-vue" id="flacon-vue" data-curseur="Tourner">
+            <div class="flacon-poster" aria-hidden="true"><span class="p-cap"></span><span class="p-col"></span><span class="p-body"><span class="p-etiquette"></span></span></div>
+          </div>
+        </div>
+        <div class="collection-texte">
+          <p class="surtitre">La collection <span class="collection-num" aria-hidden="true"><span class="cn-actuel">01</span> / <span class="cn-total">04</span></span></p>
+          <div class="collection-panneau">
+            <h2 id="flacon-titre" aria-live="polite">Blanche Bête</h2>
+            <p class="flacon-type">Eau de peau</p>
+            <p class="flacon-accroche"></p>
+            <div class="flacon-notes"></div>
+          </div>
+          <div class="choix" role="group" aria-label="Choisir une référence"></div>
+          <a class="bouton magnetique flacon-voir" href="parfum.html?ref=blanche-bete">Voir la fiche <span class="visually-hidden">Blanche Bête</span></a>
+          <p class="flacon-aide">Faites tourner le flacon avec la souris, le doigt ou les flèches du clavier.</p>
+        </div>
+        <div class="collection-progres" aria-hidden="true"><span></span></div>
       </div>
     </section>
 
-    <main id="references" class="references" aria-labelledby="references-titre">
-      <h2 id="references-titre">Nos références</h2>
-      <p class="references-intro">Quatre extraits, un même flacon. Chacun porte son étiquette et sa nuit.</p>
-      <ul class="grille"></ul>
-    </main>
+    <!-- 4. Nos références : une galerie qui défile à l'horizontale -->
+    <section id="references" class="galerie-h" aria-labelledby="references-titre">
+      <div class="gh-piste">
+        <div class="gh-intro">
+          <p class="surtitre">Nos références</p>
+          <h2 id="references-titre" class="titre-revele">Quatre extraits, un même flacon.</h2>
+          <p class="gh-sous">Chacun porte son étiquette et sa nuit.</p>
+        </div>
+        <ul class="gh-liste"></ul>
+      </div>
+      <div class="gh-barre" aria-hidden="true"><span></span></div>
+    </section>
 
+    <!-- Bandeau des noms, qui accélère avec le défilement -->
+    <div class="bandeau" aria-hidden="true">
+      <div class="bandeau-rail"></div>
+    </div>
+
+    <!-- 5. La Maison : la page passe à la nuit pendant qu'une éclipse se produit -->
     <section class="maison" id="maison" aria-labelledby="maison-titre">
-      <p class="surtitre">La Maison</p>
-      <h2 id="maison-titre">Un instant rare, mis en flacon</h2>
-      <p>Une éclipse ne dure que quelques minutes. Le ciel s'assombrit, l'air se rafraîchit, et tout devient plus intense. Maison Éclipse compose ses parfums autour de cet instant : des extraits concentrés, pensés pour la peau, présentés dans un verre épais et un bouchon de métal.</p>
+      <div class="maison-scene">
+        <div class="maison-astre" aria-hidden="true">
+          <span class="ma-etoiles"></span>
+          <span class="ma-couronne"></span>
+          <span class="ma-soleil"></span>
+          <span class="ma-lune"></span>
+        </div>
+        <div class="maison-texte">
+          <p class="surtitre">La Maison</p>
+          <h2 id="maison-titre" class="titre-revele">Un instant rare, mis en flacon.</h2>
+          <ol class="maison-temps">
+            <li><span>I</span>Le ciel s'assombrit.</li>
+            <li><span>II</span>L'air se rafraîchit.</li>
+            <li><span>III</span>Tout devient plus intense.</li>
+          </ol>
+          <p class="maison-texte-long">Une éclipse ne dure que quelques minutes. Maison Éclipse compose ses parfums autour de cet instant : des extraits concentrés, pensés pour la peau, présentés dans un verre épais et un bouchon de métal.</p>
+        </div>
+      </div>
     </section>
 
     <footer class="pied" id="contact">
+      <p class="pied-geant" aria-hidden="true">Maison Éclipse</p>
       <div class="pied-marque">Maison <span>Éclipse</span></div>
       <div class="pied-bloc">
         <h2>Contact</h2>
@@ -108,24 +187,11 @@
           <li><a href="parfum.html?ref=maison-eclipse">Maison Éclipse</a></li>
         </ul>
       </div>
-      <p class="pied-mention">© 2026 Maison Éclipse</p>
+      <p class="pied-mention">© 2026 Maison Éclipse <a class="pied-haut" href="#intro">Revenir à l'éclipse ↑</a></p>
     </footer>
   </div>
 
   <script type="module" src="js/site.js"></script>
-  <script type="module">
-    const section = document.querySelector("#intro");
-    // three.js est chargé après la page, pour ne jamais retarder l'affichage.
-    const go = async () => {
-      try {
-        const { startEclipseIntro } = await import("./js/eclipse-intro.js");
-        startEclipseIntro(section, { stage: section.querySelector(".intro-stage") });
-      } catch (e) {
-        // three.js indisponible (pas de réseau, vieux navigateur) : logo en texte.
-        section.classList.add("is-fallback");
-      }
-    };
-    if (document.readyState === "complete") go(); else addEventListener("load", go);
-  </script>
+  <script type="module" src="js/motion.js"></script>
 </body>
 </html>

@@ -6,8 +6,17 @@
   <title>Maison Éclipse : fiche parfum</title>
   <meta name="description" content="Fiche parfum Maison Éclipse." />
   <meta name="theme-color" content="#f7f2e8" />
+  <script>
+    (() => {
+      const r = document.documentElement;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      r.classList.add("anim");
+      try { if (sessionStorage.getItem("me-transition") === "1") { r.classList.add("en-transition"); setTimeout(() => r.classList.remove("en-transition"), 4000); } } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">
@@ -18,9 +27,15 @@
       }
     }
   </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
 </head>
 <body class="page-fiche">
   <a class="evitement" href="#fiche">Aller à la fiche</a>
+  <div class="rideau-page" aria-hidden="true"><span></span></div>
+  <div class="curseur" aria-hidden="true"><span class="curseur-point"></span><span class="curseur-anneau"><span class="curseur-texte"></span></span></div>
   <div class="clair">
     <header class="entete">
       <a class="marque" href="index.html#accueil" aria-label="Maison Éclipse, accueil">Maison <span>Éclipse</span></a>
@@ -42,5 +57,6 @@
     </footer>
   </div>
   <script type="module" src="js/site.js"></script>
+  <script type="module" src="js/motion.js"></script>
 </body>
 </html>

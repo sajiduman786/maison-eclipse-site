@@ -80,7 +80,9 @@ export function createShowcase(element, {
     controls.target.set(0, height / 2, 0);
     Object.assign(controls, { enablePan: false, enableDamping: true, minPolarAngle: 0.25, maxPolarAngle: Math.PI / 2 - 0.02 });
     // La molette appartient à la page. Elle zoome seulement avec Ctrl ou Cmd (le pincement du pavé tactile).
-    canvas.addEventListener("wheel", event => { if (!event.ctrlKey && !event.metaKey) event.stopImmediatePropagation(); }, { capture: true, signal: listeners.signal });
+    // (Sans bloquer l'événement : le défilement doux de la page, Lenis, doit continuer à le recevoir.)
+    controls.enableZoom = false;
+    canvas.addEventListener("wheel", event => { controls.enableZoom = event.ctrlKey || event.metaKey; }, { capture: true, signal: listeners.signal });
     controls.addEventListener("start", () => { touched = true; canvas.style.cursor = "grabbing"; });
     controls.addEventListener("end", () => { canvas.style.cursor = "grab"; });
     controls.addEventListener("change", () => { dirty = true; });
