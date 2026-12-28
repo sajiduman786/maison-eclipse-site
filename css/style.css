@@ -3,21 +3,35 @@
   --blanc: #f4f1ea;
   --or: #c9a96e;
   --ivoire: #f7f2e8; /* doit rester identique à la couleur de fin du shader (eclipse-shader.js) */
-  --or-fonce: #9a7a3e; /* doré plus profond, lisible pour du texte sur ivoire */
+  --ivoire-2: #efe6d4; /* ivoire un peu plus soutenu, pour les blocs */
+  --or-fonce: #8f7038; /* doré profond, lisible pour du texte sur ivoire */
   --encre: #1d1a15; /* texte sombre chaud sur ivoire */
+  --encre-2: #5a5143; /* texte secondaire */
+  --filet: rgba(143, 112, 56, 0.28);
   --serif: "Crimson Text", Georgia, serif;
+  --large: 1180px;
+  --haut-entete: 68px;
+  --etiquette: #151515; /* couleurs de la référence montrée (js/site.js) */
+  --dorure: var(--or);
 }
 
 * { box-sizing: border-box; }
-html { background: var(--noir); color: var(--blanc); font-family: var(--serif); scroll-behavior: smooth; }
+html { background: var(--noir); color: var(--blanc); font-family: var(--serif); scroll-behavior: smooth; scroll-padding-top: var(--haut-entete); }
 body { margin: 0; }
+body.page-fiche { background: var(--ivoire); }
+img { max-width: 100%; display: block; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 }
-
+.evitement {
+  position: fixed; left: 16px; top: -60px; z-index: 50; padding: 10px 16px;
+  background: var(--encre); color: var(--ivoire); text-decoration: none; transition: top 0.2s;
+}
+.evitement:focus { top: 12px; }
+:focus-visible { outline: 1px solid var(--or-fonce); outline-offset: 4px; }
 /* ---------- Ouverture (pilotée par le défilement) ---------- */
 /* La section est haute : chaque écran de défilement fait avancer le film. La scène reste collée en haut. */
 .intro {
@@ -61,82 +75,228 @@ body { margin: 0; }
 .fb-name { font-weight: 600; font-size: clamp(2.4rem, 8vw, 5.5rem); letter-spacing: 0.35em; line-height: 1.15; padding-left: 0.35em; }
 .fb-sub { font-size: clamp(0.8rem, 2vw, 1.2rem); letter-spacing: 0.45em; color: var(--blanc); padding-left: 0.45em; }
 
-/* ---------- Flacon 3D ---------- */
-.flacon {
-  max-width: 1100px; margin: 0 auto;
-  padding: clamp(64px, 10vw, 120px) 24px 0;
-  display: grid; gap: clamp(24px, 5vw, 64px); align-items: center;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-}
-.flacon-vue {
-  position: relative; aspect-ratio: 4 / 5; width: 100%;
-}
-.flacon-vue canvas:focus-visible { outline: 1px solid var(--or); outline-offset: 4px; }
-.flacon-poster {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-}
-.p-cap { width: 18%; aspect-ratio: 32 / 30; background: linear-gradient(90deg, #8c7548, var(--or), #e6cf9c, #a88b55); border-radius: 3px; }
-.p-body {
-  width: 28%; aspect-ratio: 50 / 85; margin-top: 4%; border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: linear-gradient(180deg, transparent 22%, rgba(232, 207, 143, 0.35) 22%), rgba(255, 255, 255, 0.04);
-}
-.surtitre { margin: 0 0 0.8rem; letter-spacing: 0.35em; text-transform: uppercase; font-size: 0.85rem; opacity: 0.7; }
-.flacon h2 {
-  margin: 0 0 1.2rem; font-weight: 600; font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.15;
-  letter-spacing: 0.12em; text-transform: uppercase; color: var(--or);
-}
-.flacon-texte p { font-size: 1.15rem; line-height: 1.6; }
-.flacon-aide { opacity: 0.6; font-size: 1rem !important; }
-.flacon-note { opacity: 0.45; font-size: 0.9rem !important; font-style: italic; }
-@media (max-width: 720px) {
-  .flacon { grid-template-columns: 1fr; text-align: center; }
-  .flacon-vue { max-width: 420px; margin: 0 auto; }
-}
-
-/* ---------- Parfums (exemple) ---------- */
-.parfums { max-width: 1100px; margin: 0 auto; padding: clamp(64px, 10vw, 120px) 24px; }
-.parfums h2 {
-  font-weight: 600; font-size: clamp(1.8rem, 4vw, 2.6rem);
-  letter-spacing: 0.2em; text-transform: uppercase; text-align: center; color: var(--or); margin: 0 0 0.6em;
-}
-.parfums-intro { text-align: center; opacity: 0.6; margin: 0 0 3rem; }
-.grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.card a {
-  display: flex; flex-direction: column; gap: 0.6rem; justify-content: flex-end;
-  aspect-ratio: 3 / 4; padding: 28px;
-  border: 1px solid rgba(201, 169, 110, 0.35);
-  color: var(--blanc); text-decoration: none;
-  background: linear-gradient(180deg, #050505, #0d0b08);
-  transition: border-color 0.3s ease;
-}
-.card a:hover, .card a:focus-visible { border-color: var(--or); }
-.card-name { font-weight: 600; font-size: 1.5rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--or); }
-.card-notes { opacity: 0.7; }
-
 /* ---------- Site illuminé : ivoire et doré ---------- */
 .clair { position: relative; background: var(--ivoire); color: var(--encre); }
 /* recouvre la dernière ligne de pixels du canvas, souvent coupée à la jonction */
 .clair::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 4px; background: var(--ivoire); }
-.clair .flacon h2,
-.clair .parfums h2,
-.clair .card-name { color: var(--or-fonce); }
-.clair .surtitre { color: var(--or-fonce); opacity: 1; }
-.clair .flacon-aide { opacity: 0.7; }
-.clair .flacon-note { opacity: 0.6; }
-.clair .flacon h2::after,
-.clair .parfums h2::after {
-  content: ""; display: block; width: 64px; height: 1px; margin-top: 0.5em;
-  background: linear-gradient(90deg, var(--or), transparent);
+
+.surtitre { margin: 0 0 0.9rem; letter-spacing: 0.35em; text-transform: uppercase; font-size: 0.8rem; color: var(--or-fonce); }
+.clair h2, .clair h1 { font-weight: 600; color: var(--or-fonce); }
+.a-venir { font-style: italic; color: var(--encre-2); opacity: 0.8; }
+
+.bouton {
+  display: inline-flex; align-items: center; gap: 0.8em; min-height: 48px; padding: 0 28px;
+  border: 1px solid var(--or-fonce); color: var(--encre); text-decoration: none;
+  font-size: 0.85rem; letter-spacing: 0.28em; text-transform: uppercase;
+  background: linear-gradient(var(--ivoire), var(--ivoire)) padding-box;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
-.clair .parfums h2::after { margin: 0.5em auto 0; background: linear-gradient(90deg, transparent, var(--or), transparent); }
-.clair .p-body { border-color: rgba(154, 122, 62, 0.45); background: linear-gradient(180deg, transparent 22%, rgba(201, 169, 110, 0.35) 22%), rgba(255, 255, 255, 0.5); }
-.clair .card a {
+.bouton::after { content: "→"; letter-spacing: 0; transition: transform 0.3s ease; }
+.bouton:hover { background: var(--encre); color: var(--ivoire); border-color: var(--encre); }
+.bouton:hover::after { transform: translateX(4px); }
+
+/* ---------- En-tête ---------- */
+.entete {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 20; height: var(--haut-entete);
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 0 clamp(20px, 4vw, 48px);
   color: var(--encre);
-  border-color: rgba(201, 169, 110, 0.55);
-  background: linear-gradient(180deg, #fffdf8, #f1e9d8);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 18px 40px -28px rgba(120, 92, 40, 0.45);
+  transition: opacity 0.5s ease, transform 0.5s ease, background-color 0.3s ease, box-shadow 0.3s ease;
 }
-.clair .card a:hover, .clair .card a:focus-visible { border-color: var(--or-fonce); }
-.clair .card-notes { opacity: 0.75; }
-@media (max-width: 720px) { .clair .flacon h2::after { margin: 0.5em auto 0; } }
+.page-fiche .entete { position: sticky; }
+.entete.est-colle { background: rgba(247, 242, 232, 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--filet); }
+.entete.est-cache { opacity: 0; transform: translateY(-100%); pointer-events: none; }
+.marque {
+  color: var(--encre); text-decoration: none; text-transform: uppercase;
+  font-size: 1rem; letter-spacing: 0.42em; white-space: nowrap;
+}
+.marque span { color: var(--or-fonce); font-weight: 600; }
+.entete nav { display: flex; gap: clamp(20px, 3vw, 40px); }
+.entete nav a {
+  position: relative; color: var(--encre); text-decoration: none;
+  font-size: 0.78rem; letter-spacing: 0.3em; text-transform: uppercase; padding: 10px 0;
+}
+.entete nav a::after {
+  content: ""; position: absolute; left: 0; right: 0.3em; bottom: 4px; height: 1px; background: var(--or-fonce);
+  transform: scaleX(0); transform-origin: left; transition: transform 0.3s ease;
+}
+.entete nav a:hover::after { transform: scaleX(1); }
+.menu-bouton {
+  display: none; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--encre); cursor: pointer;
+  font: inherit; font-size: 0.78rem; letter-spacing: 0.3em; text-transform: uppercase;
+}
+@media (max-width: 760px) {
+  .menu-bouton { display: block; }
+  .entete nav {
+    position: absolute; top: var(--haut-entete); left: 0; right: 0; flex-direction: column; gap: 0;
+    padding: 8px clamp(20px, 4vw, 48px) 20px; background: var(--ivoire); box-shadow: 0 1px 0 var(--filet);
+    visibility: hidden; opacity: 0; transform: translateY(-8px); transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+  }
+  .entete.est-ouvert { background: var(--ivoire); }
+  .entete.est-ouvert nav { visibility: visible; opacity: 1; transform: none; }
+  .entete nav a { padding: 14px 0; border-bottom: 1px solid var(--filet); }
+  .entete nav a::after { display: none; }
+}
+
+/* ---------- Juste après l'éclipse ---------- */
+.ouverture {
+  max-width: var(--large); margin: 0 auto; text-align: center;
+  padding: clamp(96px, 16vw, 180px) 24px clamp(40px, 6vw, 72px);
+}
+.manifeste {
+  margin: 0 auto 2.4rem; max-width: 18em;
+  font-style: italic; font-weight: 400 !important; color: var(--encre) !important;
+  font-size: clamp(1.9rem, 4.6vw, 3.4rem); line-height: 1.18; letter-spacing: 0.01em; text-wrap: balance;
+}
+
+/* ---------- Le flacon 3D et le choix de la référence ---------- */
+.flacon {
+  max-width: var(--large); margin: 0 auto;
+  padding: clamp(40px, 7vw, 96px) 24px;
+  display: grid; gap: clamp(24px, 5vw, 72px); align-items: center;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+.flacon-vue { position: relative; aspect-ratio: 4 / 5; width: 100%; }
+.flacon-vue canvas:focus-visible { outline: 1px solid var(--or-fonce); outline-offset: 4px; }
+/* silhouette du flacon (pendant le chargement, ou si la 3D ne s'affiche pas) */
+.flacon-poster { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.p-cap { width: 15.5%; aspect-ratio: 29 / 24; border-radius: 2px; background: linear-gradient(90deg, #8c7548, var(--or), #ecd7a6, #a88b55); }
+.p-col { width: 10.5%; aspect-ratio: 19.5 / 6.5; background: linear-gradient(90deg, #8c7548, var(--or), #a88b55); }
+.p-body {
+  position: relative; width: 29%; aspect-ratio: 54 / 94; border-radius: 10% / 6%;
+  border: 1px solid rgba(143, 112, 56, 0.4);
+  background: linear-gradient(180deg, transparent 7%, rgba(232, 207, 143, 0.4) 7%, rgba(232, 207, 143, 0.4) 91%, transparent 91%), rgba(255, 255, 255, 0.5);
+  display: flex; align-items: center; justify-content: center;
+}
+.p-etiquette { width: 71%; height: 79%; margin-top: -4%; background: var(--etiquette); box-shadow: inset 0 0 0 3px var(--etiquette), inset 0 0 0 4px var(--dorure); transition: background-color 0.4s; }
+
+.flacon-texte h2 { margin: 0; font-size: clamp(2.2rem, 4.8vw, 3.4rem); line-height: 1.08; letter-spacing: 0.06em; text-transform: uppercase; }
+.flacon-type { margin: 0.5rem 0 1.4rem; font-style: italic; font-size: 1.15rem; color: var(--encre-2); }
+.flacon-accroche { margin: 0 0 1.6rem; font-size: 1.3rem; line-height: 1.45; max-width: 26em; }
+.notes-resume { margin: 0 0 2rem; display: grid; gap: 0.7rem; }
+.notes-resume div { display: grid; grid-template-columns: 4.5rem 1fr; gap: 1rem; padding-top: 0.7rem; border-top: 1px solid var(--filet); }
+.notes-resume dt { font-size: 0.72rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--or-fonce); padding-top: 0.25em; }
+.notes-resume dd { margin: 0; font-size: 1.05rem; }
+.notes-vide { margin: 0 0 2rem; padding-top: 0.7rem; border-top: 1px solid var(--filet); font-style: italic; color: var(--encre-2); }
+.flacon-aide { margin: 1.4rem 0 0; font-size: 0.95rem; color: var(--encre-2); }
+
+.choix { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 2rem; }
+.choix button {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 10px;
+  border: 1px solid var(--filet); border-radius: 999px; background: transparent; color: var(--encre); cursor: pointer;
+  font: inherit; font-size: 0.98rem; transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+.choix button:hover { border-color: var(--or-fonce); }
+.choix button[aria-pressed="true"] { border-color: var(--or-fonce); background: #fffdf8; box-shadow: 0 6px 18px -12px rgba(120, 92, 40, 0.6); }
+.pastille {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  background: var(--etiquette); box-shadow: inset 0 0 0 2px var(--etiquette), inset 0 0 0 3px var(--dorure);
+}
+
+@media (max-width: 820px) {
+  .flacon { grid-template-columns: 1fr; text-align: center; padding-top: 16px; }
+  .flacon-vue { max-width: 420px; margin: 0 auto; }
+  .flacon-accroche { margin-left: auto; margin-right: auto; }
+  .notes-resume { text-align: left; }
+  .choix { justify-content: center; }
+}
+
+/* ---------- Nos références ---------- */
+.references { max-width: var(--large); margin: 0 auto; padding: clamp(64px, 9vw, 120px) 24px; }
+.references h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: 0.2em; text-transform: uppercase; text-align: center; margin: 0 0 0.6em; }
+.references h2::after { content: ""; display: block; width: 64px; height: 1px; margin: 0.5em auto 0; background: linear-gradient(90deg, transparent, var(--or), transparent); }
+.references-intro { text-align: center; color: var(--encre-2); font-size: 1.15rem; font-style: italic; margin: 0 0 3rem; }
+.grille { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(16px, 2.4vw, 28px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .grille { grid-template-columns: repeat(4, minmax(0, 1fr)); } .autres .grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .ref-nom { font-size: 1.15rem; } .ref-accroche { font-size: 0.95rem; } }
+.ref a { display: flex; flex-direction: column; color: var(--encre); text-decoration: none; }
+.ref-photo { display: block; overflow: hidden; aspect-ratio: 7 / 10; background: #111; margin-bottom: 1.1rem; }
+.ref-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.6s ease; filter: saturate(0.95); }
+.ref a:hover .ref-photo img { transform: scale(1.045); filter: saturate(1.05); }
+@media (prefers-reduced-motion: reduce) { .ref-photo img { transition: none; } .ref a:hover .ref-photo img { transform: none; } }
+.ref-type { font-size: 0.72rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--or-fonce); }
+.ref-nom { margin: 0.35rem 0 0.4rem; font-size: 1.5rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.ref-accroche { color: var(--encre-2); line-height: 1.45; }
+.ref-lien { margin-top: 0.9rem; font-size: 0.75rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--or-fonce); }
+.ref-lien::after { content: " →"; letter-spacing: 0; }
+
+/* ---------- La Maison ---------- */
+.maison {
+  max-width: 820px; margin: 0 auto; text-align: center;
+  padding: clamp(72px, 10vw, 140px) 24px;
+  border-top: 1px solid var(--filet);
+}
+.maison h2 { margin: 0 0 1.4rem; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: 0.04em; font-style: italic; font-weight: 400 !important; color: var(--encre) !important; }
+.maison p:not(.surtitre) { font-size: 1.25rem; line-height: 1.65; color: var(--encre-2); margin: 0; }
+
+/* ---------- Pied de page ---------- */
+.pied {
+  background: #14110d; color: #e9e2d3;
+  padding: clamp(56px, 8vw, 96px) clamp(24px, 5vw, 64px) 32px;
+  display: grid; gap: 40px; grid-template-columns: 1.4fr 1fr 1fr;
+}
+.pied-marque { text-transform: uppercase; letter-spacing: 0.42em; font-size: 1.15rem; }
+.pied-marque span { color: var(--or); font-weight: 600; }
+.pied-bloc h2 { margin: 0 0 1rem; font-size: 0.78rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--or) !important; font-weight: 400; }
+.pied-bloc p, .pied-bloc li { margin: 0 0 0.5rem; opacity: 0.85; }
+.pied-bloc ul { list-style: none; margin: 0; padding: 0; }
+.pied a { color: inherit; text-decoration: none; }
+.pied a:hover { color: var(--or); }
+.pied .a-venir { color: #b9ae98; }
+.pied-mention { grid-column: 1 / -1; margin: 24px 0 0; padding-top: 24px; border-top: 1px solid rgba(201, 169, 110, 0.2); font-size: 0.9rem; opacity: 0.6; }
+.pied-court { grid-template-columns: 1fr; }
+@media (max-width: 760px) { .pied { grid-template-columns: 1fr; } }
+
+/* ---------- Fiche produit ---------- */
+.fiche { max-width: var(--large); margin: 0 auto; padding: 8px 24px 0; }
+.fil { display: flex; gap: 0.8em; font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--encre-2); padding: 16px 0 0; }
+.fil a { color: var(--or-fonce); text-decoration: none; }
+.fil a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.fiche-haut { display: grid; gap: clamp(24px, 5vw, 72px); align-items: center; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); padding: clamp(16px, 3vw, 32px) 0 clamp(48px, 7vw, 96px); }
+.fiche-texte h1 { margin: 0 0 1rem; font-size: clamp(2.4rem, 5.5vw, 4rem); line-height: 1.04; letter-spacing: 0.05em; text-transform: uppercase; }
+.fiche-accroche { margin: 0 0 1.2rem; font-size: 1.4rem; font-style: italic; line-height: 1.4; }
+.fiche-description { margin: 0 0 2rem; font-size: 1.15rem; line-height: 1.65; color: var(--encre-2); max-width: 32em; }
+.fiche-infos { margin: 0 0 2.2rem; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--filet); }
+.fiche-infos div { padding: 0.9rem 0; border-bottom: 1px solid var(--filet); }
+.fiche-infos div:nth-child(odd) { padding-right: 1rem; }
+.fiche-infos dt { font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--or-fonce); margin-bottom: 0.3rem; }
+.fiche-infos dd { margin: 0; font-size: 1.1rem; }
+
+.pyramide { padding: clamp(56px, 8vw, 104px) 0; border-top: 1px solid var(--filet); }
+.pyramide h2, .autres h2 { margin: 0 0 2.6rem; text-align: center; font-size: clamp(1.6rem, 3.6vw, 2.3rem); letter-spacing: 0.16em; text-transform: uppercase; }
+.niveaux { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 3vw, 40px); }
+.niveaux > li { text-align: center; padding: 2rem 1.2rem 2.2rem; background: #fffdf8; border: 1px solid var(--filet); }
+.niveau-num { display: block; font-size: 0.85rem; letter-spacing: 0.2em; color: var(--or-fonce); margin-bottom: 0.6rem; }
+.niveaux h3 { margin: 0 0 1.2rem; font-weight: 400; font-size: 0.85rem; letter-spacing: 0.3em; text-transform: uppercase; }
+.niveaux ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; font-size: 1.3rem; font-style: italic; }
+.pyramide .notes-vide { text-align: center; border: 0; font-size: 1.2rem; }
+@media (max-width: 760px) { .niveaux { grid-template-columns: 1fr; } }
+
+.galerie { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 3vw, 32px); padding-bottom: clamp(48px, 7vw, 96px); }
+.galerie figure { margin: 0; }
+.galerie img { width: 100%; height: auto; background: #111; }
+.galerie figcaption { margin-top: 0.8rem; font-size: 0.75rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--encre-2); }
+.galerie-vide > div {
+  aspect-ratio: 7 / 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+  background: var(--etiquette); color: #e9e2d3; box-shadow: inset 0 0 0 12px var(--etiquette), inset 0 0 0 13px var(--dorure);
+}
+.galerie-vide .pastille { width: 44px; height: 44px; background: var(--dorure); opacity: 0.8; }
+.galerie-vide p { margin: 0; font-style: italic; font-size: 1.2rem; }
+@media (max-width: 640px) { .galerie { grid-template-columns: 1fr; } }
+
+.voisins { display: flex; justify-content: space-between; gap: 16px; padding: 28px 0; border-top: 1px solid var(--filet); border-bottom: 1px solid var(--filet); }
+.voisins a { display: flex; flex-direction: column; gap: 0.3rem; color: var(--encre); text-decoration: none; font-size: 1.3rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.voisins a:last-child { text-align: right; }
+.voisins span { font-size: 0.72rem; font-weight: 400; letter-spacing: 0.3em; color: var(--or-fonce); }
+.voisins a[rel="prev"] span::before { content: "← "; letter-spacing: 0; }
+.voisins a[rel="next"] span::after { content: " →"; letter-spacing: 0; }
+.voisins a:hover { color: var(--or-fonce); }
+.autres { padding-left: 0; padding-right: 0; }
+
+.fiche-absente { text-align: center; padding: 18vh 0; }
+.fiche-absente h1 { margin: 0 0 2rem; font-size: clamp(1.8rem, 4vw, 2.6rem); }
+
+@media (max-width: 820px) {
+  .fiche-haut { grid-template-columns: 1fr; }
+  .fiche-haut .flacon-vue { max-width: 420px; margin: 0 auto; }
+}

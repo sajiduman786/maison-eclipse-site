@@ -1,103 +1,158 @@
-// Flacon Maison Éclipse 50 ml, fabriqué en code (aucun modèle de flacon de parfum dans la bibliothèque gratuite).
-// Aperçu provisoire : à remplacer par le fichier 3D du vrai flacon (GLB) quand il existe, avec createShowcase({ url }).
+// Le flacon Maison Éclipse en 3D, fabriqué en code d'après les photos des flacons :
+// verre rectangulaire épais aux angles arrondis, fond épais, col métallique, gros bouchon cylindrique.
+// L'étiquette de chaque référence (assets/parfums/<id>/etiquette.jpg) est posée sur la face avant.
 //
-// Tailles réelles en mètres : verre 50 x 85 x 30 mm, fond épais de 10 mm, bouchon 32 x 30 x 24 mm.
+// Tailles en mètres (proportions mesurées sur les photos, contenance à confirmer) :
+// verre 54 x 94 x 34 mm, bouchon Ø 29 x 24 mm, col Ø 19,5 x 6,5 mm, étiquette 38,5 x 74,5 mm.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { createShowcase } from "./showcase.js";
+import { PARFUMS, parfum, image } from "./parfums.js";
 
-const OR = "#c9a96e";
+const V = { w: 0.054, h: 0.094, d: 0.034, r: 0.0065 }; // verre
+const COL = { r: 0.00975, h: 0.0065 };
+const BOUCHON = { r: 0.0146, h: 0.024 };
+const ETIQUETTE = { w: 0.0385, h: 0.0745, y: 0.046 };
+const BLANC = new THREE.Color("#ffffff");
+const METAUX = {
+  or: { color: "#cfae6e", roughness: 0.16 },
+  argent: { color: "#d9dadb", roughness: 0.13 },
+};
 
-function image(src) {
-  return new Promise((ok, ko) => {
-    const im = new Image();
-    im.onload = () => ok(im);
-    im.onerror = ko;
-    im.src = src;
-  });
+// Un cylindre aux arêtes légèrement chanfreinées : elles accrochent la lumière comme sur le vrai bouchon.
+function cylindre(r, h, chanfrein) {
+  const c = chanfrein;
+  const profil = [[0, 0], [r - c, 0], [r, c], [r, h - c], [r - c, h], [0, h]].map(([x, y]) => new THREE.Vector2(x, y));
+  return new THREE.LatheGeometry(profil, 96);
 }
 
-// Le logo de l'animation (a.png : relief + forme dorée ; b.png : « EXTRAIT DE PARFUM » en rouge),
-// découpé et transformé en deux textures : la forme (alphaMap) et le relief (normalMap).
-async function logoTextures() {
-  const [a, b] = await Promise.all([image("assets/eclipse/a.png"), image("assets/eclipse/b.png")]);
-  const X = 1370, Y = 200, W = 1100, H = 1750, w = 640, h = Math.round((640 * H) / W);
-  const lire = (im) => {
-    const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
-    const g = c.getContext("2d", { willReadFrequently: true });
-    g.drawImage(im, X, Y, W, H, 0, 0, w, h);
-    return g.getImageData(0, 0, w, h);
-  };
-  const A = lire(a), B = lire(b);
-  const forme = new ImageData(w, h), relief = new ImageData(w, h);
-  for (let i = 0; i < w * h * 4; i += 4) {
-    const v = Math.max(A.data[i + 2], B.data[i]); // forme dorée ou texte
-    forme.data.set([v, v, v, 255], i);
-    const nx = A.data[i] / 127.5 - 1, ny = A.data[i + 1] / 127.5 - 1;
-    const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-    relief.data.set([A.data[i], A.data[i + 1], Math.round(nz * 127.5 + 127.5), 255], i);
+// Surface de l'étiquette, lue dans l'image elle-même : les dorures (pixels clairs) deviennent du métal poli
+// en léger relief, le papier (pixels sombres) reste mat. Les dorures brillent quand le flacon tourne.
+// Rouge = relief (bumpMap), vert = rugosité (roughnessMap), bleu = métal (metalnessMap).
+function surfaceEtiquette(im) {
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+  const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(im, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h), d = px.data;
+  const lisse = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, v = d[i + 1] / 255, b = d[i + 2] / 255;
+    const l = 0.299 * r + 0.587 * v + 0.114 * b;
+    // une dorure est claire, ou chaude et assez claire (l'or sur le rouge de Ruby)
+    const m = Math.max(lisse(0.36, 0.6, l), lisse(0.28, 0.5, l) * lisse(0.08, 0.25, r - b) * lisse(0.0, 0.12, v - b * 0.9));
+    d[i] = Math.round(m * 255);
+    d[i + 1] = Math.round((0.82 - 0.6 * m) * 255);
+    d[i + 2] = Math.round(m * 255);
   }
-  const tex = (data) => {
-    const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
-    c.getContext("2d").putImageData(data, 0, 0);
-    const t = new THREE.CanvasTexture(c);
-    t.anisotropy = 4;
-    return t;
-  };
-  return { forme: tex(forme), relief: tex(relief), ratio: w / h };
+  g.putImageData(px, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 8;
+  return t;
 }
 
-async function buildBottle() {
-  const flacon = new THREE.Group();
+// Ombre douce sous le flacon : un rectangle arrondi flou, plus sombre au centre.
+function ombre() {
+  const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
+  const g = c.getContext("2d");
+  g.filter = "blur(22px)";
+  g.fillStyle = "rgba(40,30,15,0.55)";
+  g.beginPath();
+  g.roundRect(64, 78, 128, 100, 26);
+  g.fill();
+  g.filter = "blur(8px)";
+  g.fillStyle = "rgba(30,22,10,0.5)";
+  g.beginPath();
+  g.roundRect(78, 92, 100, 72, 16);
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const plan = new THREE.Mesh(
+    new THREE.PlaneGeometry(V.w * 2, V.w * 2),
+    new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }),
+  );
+  plan.rotation.x = -Math.PI / 2;
+  plan.position.y = 0.0002;
+  plan.renderOrder = -0.5;
+  return plan;
+}
 
+// Épaisseur du verre, face par face (vert = épaisseur) : fine au centre des faces, très épaisse sur les bords.
+// Sur un vrai flacon en verre épais, c'est ce qui assombrit et teinte les arêtes, et y tord fortement ce qui est derrière.
+function epaisseurVerre() {
+  const n = 128, c = Object.assign(document.createElement("canvas"), { width: n, height: n });
+  const g = c.getContext("2d"), px = g.createImageData(n, n);
+  const lisse = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const bord = Math.max(Math.abs((2 * x + 1) / n - 1), Math.abs((2 * y + 1) / n - 1));
+    const v = 0.06 + 0.94 * lisse(0.8, 0.99, bord);
+    px.data.set([0, Math.round(v * 255), 0, 255], (y * n + x) * 4);
+  }
+  g.putImageData(px, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
+
+function construire() {
+  // Verre épais et très clair. Là où il est épais (les arêtes), il prend une teinte gris-vert comme le vrai verre,
+  // réfracte plus et se colore un peu sur les bords (dispersion).
   const verre = new THREE.MeshPhysicalMaterial({
-    name: "Verre", color: "#ffffff", metalness: 0, roughness: 0.04, transmission: 1, thickness: 0.012, ior: 1.5,
-    specularIntensity: 1, envMapIntensity: 1.4,
+    name: "Verre", color: "#ffffff", metalness: 0, roughness: 0, transmission: 1, ior: 1.52,
+    thickness: 0.024, thicknessMap: epaisseurVerre(),
+    dispersion: 0.25, attenuationColor: new THREE.Color("#d9e3d6"), attenuationDistance: 0.2,
+    specularIntensity: 1, envMapIntensity: 1.9,
   });
+  // Le parfum réfracte lui aussi. Il est en DoubleSide : three.js dessine alors sa face arrière dans l'image
+  // que le verre réfracte, si bien qu'on voit le liquide teinté à travers le verre, et l'étiquette à travers le liquide.
   const jus = new THREE.MeshPhysicalMaterial({
-    // opaque : un objet transparent n'est pas vu à travers un autre objet transparent dans three.js
-    name: "Jus", color: "#e6c47e", roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08,
-    sheen: 0.6, sheenColor: new THREE.Color("#fff1c9"), envMapIntensity: 0.9,
+    name: "Jus", color: "#e6c47e", metalness: 0, roughness: 0.02, transmission: 1, thickness: 0.026, ior: 1.36,
+    attenuationColor: new THREE.Color("#e6c47e"), attenuationDistance: 0.2, specularIntensity: 0.5, envMapIntensity: 0.9,
+    side: THREE.DoubleSide,
   });
+  const tubeMat = new THREE.MeshStandardMaterial({ name: "Tube", color: "#d9d3c6", roughness: 0.2 });
+  const papier = new THREE.MeshStandardMaterial({ name: "Dos", color: "#e8e0cf", roughness: 0.9 });
+  // métal poli miroir, avec un léger vernis
   const metal = new THREE.MeshPhysicalMaterial({
-    name: "Bouchon", color: OR, metalness: 1, roughness: 0.22, clearcoat: 0.4, clearcoatRoughness: 0.15, envMapIntensity: 1.3,
+    name: "Bouchon", color: METAUX.or.color, metalness: 1, roughness: METAUX.or.roughness, clearcoat: 0.6, clearcoatRoughness: 0.05, envMapIntensity: 1.45,
+  });
+  // « transparent » (tout en restant opaque) : three.js la dessine alors après le verre et le parfum,
+  // et elle ne fait pas partie de l'image qu'ils réfractent. Sinon des copies déformées de l'étiquette
+  // apparaissent dans les parois dès qu'on tourne un peu le flacon, alors qu'elle est collée à l'extérieur.
+  const etiquette = new THREE.MeshPhysicalMaterial({
+    name: "Etiquette", color: "#ffffff", roughness: 1, metalness: 1, bumpScale: 1.5, envMapIntensity: 1.2,
+    transparent: true, opacity: 1,
   });
 
+  const flacon = new THREE.Group();
   // verre
-  const corps = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.085, 0.03, 5, 0.004), verre);
-  corps.position.y = 0.0425;
-  // jus (fond de verre épais de 10 mm, rempli aux trois quarts)
-  const liquide = new THREE.Mesh(new RoundedBoxGeometry(0.041, 0.06, 0.021, 4, 0.003), jus);
-  liquide.position.y = 0.01 + 0.03;
-  // col
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.006, 32), verre);
-  col.position.y = 0.085 + 0.003;
-  // bague dorée et bouchon
-  const bague = new THREE.Mesh(new RoundedBoxGeometry(0.034, 0.003, 0.026, 2, 0.001), metal);
-  bague.position.y = 0.0915;
-  const bouchon = new THREE.Mesh(new RoundedBoxGeometry(0.032, 0.03, 0.024, 5, 0.0025), metal);
-  bouchon.position.y = 0.093 + 0.015;
-  flacon.add(corps, liquide, col, bague, bouchon);
-
-  // logo doré en relief sur la face avant
-  try {
-    const { forme, relief, ratio } = await logoTextures();
-    const haut = 0.056, large = haut * ratio;
-    const logoMat = new THREE.MeshPhysicalMaterial({
-      name: "Logo", color: OR, metalness: 1, roughness: 0.25, alphaMap: forme, alphaTest: 0.45,
-      normalMap: relief, normalScale: new THREE.Vector2(1.2, 1.2), side: THREE.DoubleSide, envMapIntensity: 1.4,
-    });
-    const logo = new THREE.Mesh(new THREE.PlaneGeometry(large, haut), logoMat);
-    logo.position.set(0, 0.044, 0.0151);
-    flacon.add(logo);
-  } catch (e) {
-    // sans le logo, le flacon reste montré
-  }
-  return flacon;
+  const corps = new THREE.Mesh(new RoundedBoxGeometry(V.w, V.h, V.d, 6, V.r), verre);
+  corps.position.y = V.h / 2;
+  // jus : parois de 5,5 mm, fond épais de 10 mm (comme sur les photos), rempli jusqu'à 7 mm du haut
+  const liquide = new THREE.Mesh(new RoundedBoxGeometry(V.w - 0.011, 0.077, V.d - 0.011, 4, 0.0035), jus);
+  liquide.position.y = 0.010 + 0.077 / 2;
+  // col métallique (bague sertie) et petit rebord
+  const col = new THREE.Mesh(cylindre(COL.r, COL.h, 0.0005), metal);
+  col.position.y = V.h - 0.0004;
+  const rebord = new THREE.Mesh(cylindre(COL.r + 0.0006, 0.0013, 0.0003), metal);
+  rebord.position.y = V.h - 0.0004;
+  // bouchon
+  const bouchon = new THREE.Mesh(cylindre(BOUCHON.r, BOUCHON.h, 0.0007), metal);
+  bouchon.position.y = V.h + COL.h - 0.0006;
+  // étiquette, posée sur la face avant
+  const avant = new THREE.Mesh(new THREE.PlaneGeometry(ETIQUETTE.w, ETIQUETTE.h), etiquette);
+  avant.position.set(0, ETIQUETTE.y, V.d / 2 + 0.00025);
+  // dos de l'étiquette, vu à travers le verre et le parfum quand le flacon est de dos
+  const dos = new THREE.Mesh(new THREE.PlaneGeometry(ETIQUETTE.w, ETIQUETTE.h), papier);
+  dos.rotation.y = Math.PI;
+  dos.position.set(0, ETIQUETTE.y, V.d / 2 + 0.0002);
+  // tube plongeur du vaporisateur
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, V.h - 0.012, 12), tubeMat);
+  tube.position.set(0, V.h / 2 + 0.006, -0.002);
+  flacon.add(tube, liquide, corps, col, rebord, bouchon, avant, dos);
+  return { flacon, mats: { verre, jus, metal, etiquette } };
 }
 
-// Reflets de studio clair (le site est ivoire) : pièce claire et chaude, grandes boîtes à lumière blanches,
-// et deux bandes grises fines qui dessinent les arêtes du verre. Une pièce sombre rendrait l'or marron.
+// Reflets de studio clair (le site est ivoire) : grandes boîtes à lumière blanches et bandes sombres fines
+// qui dessinent les arêtes du verre. Une pièce sombre rendrait l'or marron.
 function studio() {
   const salle = new THREE.Scene();
   salle.background = new THREE.Color("#d8cfbf");
@@ -110,25 +165,32 @@ function studio() {
   bande(1.6, 7, -4, 0.5, 2, "#ffffff", 3.2); // grande boîte à lumière à gauche
   bande(0.8, 7, 4, 0.5, 1, "#ffffff", 2.6); // bande à droite
   bande(6, 2, 0, 5, 0, "#ffffff", 2.2); // lumière du dessus
-  bande(4, 3, 2, 1.2, 5, "#fff8ea", 1.8); // lumière douce de face, pour le logo et le bouchon
+  bande(4, 3, 2, 1.2, 5, "#fff8ea", 1.6); // lumière douce de face, pour l'étiquette et le bouchon
   bande(2.5, 4, 1.5, 0, -4, "#f3dfb0", 1.6); // reflet doré clair derrière
-  bande(0.5, 7, -2.6, 0.5, 3.4, "#3a352d", 1); // bandes sombres fines : elles dessinent les arêtes
-  bande(0.4, 7, 2.2, 0.5, 3.6, "#3a352d", 1);
-  bande(0.5, 7, 3.2, 0.5, -2.4, "#3a352d", 1);
-  bande(0.5, 7, -3.4, 0.5, -2, "#3a352d", 1);
+  // filets de lumière très fins et très forts : les liserés blancs nets le long des arêtes du verre
+  bande(0.12, 7, -2.9, 0.5, 2.9, "#ffffff", 9);
+  bande(0.1, 7, 3.1, 0.5, 2.6, "#ffffff", 8);
+  bande(0.1, 7, 0.9, 0.5, 4, "#ffffff", 6);
+  bande(5, 0.12, 0, 3.2, 2.8, "#ffffff", 6); // filet horizontal : le haut des épaules du flacon
+  // bandes sombres : elles dessinent les arêtes, comme les drapeaux noirs d'un studio photo
+  bande(0.6, 7, -2.4, 0.5, 3.6, "#262320", 1);
+  bande(0.5, 7, 2.3, 0.5, 3.5, "#262320", 1);
+  bande(0.7, 7, 3.4, 0.5, -2.2, "#262320", 1);
+  bande(0.7, 7, -3.5, 0.5, -1.8, "#262320", 1);
+  bande(0.35, 7, -1.2, 0.5, 4.2, "#3a352d", 1);
+  bande(6, 0.6, 0, -2.6, 3, "#2c2924", 1); // sol sombre devant : il assombrit le bas des parois, comme sur les photos
   return salle;
 }
 
-// Halo derrière le flacon, accroché à la caméra : il reste toujours derrière, quel que soit l'angle.
-// C'est lui qu'on voit à travers le verre et le jus.
-// Les bords sont exactement de l'ivoire de la page, donc le canvas se fond dedans.
+// Halo derrière le flacon, accroché à la caméra : il reste derrière quel que soit l'angle.
+// Ses bords sont exactement l'ivoire de la page, donc le canvas se fond dedans.
 function halo(scene, camera) {
   const c = Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
   const g = c.getContext("2d");
   const d = g.createRadialGradient(256, 256, 0, 256, 256, 256);
   d.addColorStop(0, "#fffdf6");
-  d.addColorStop(0.14, "#f8edd5"); // lueur dorée douce derrière le flacon
-  d.addColorStop(0.42, "#f7f2e8"); // puis l'ivoire exact de la page
+  d.addColorStop(0.14, "#f8edd5");
+  d.addColorStop(0.42, "#f7f2e8");
   d.addColorStop(1, "#f7f2e8");
   g.fillStyle = d;
   g.fillRect(0, 0, 512, 512);
@@ -141,18 +203,101 @@ function halo(scene, camera) {
   scene.add(camera);
 }
 
-export function createBottle(element) {
-  return createShowcase(element, {
-    build: buildBottle,
+const nomPour = (p) => `Flacon ${p.nom}, ${p.type.toLowerCase()} Maison Éclipse`;
+
+/**
+ * Montre le flacon dans `element`. Renvoie { show(id) } pour changer de référence :
+ * le flacon fait un tour sur lui-même et change d'étiquette quand il est de dos.
+ */
+export function createBottle(element, id) {
+  const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const chargeur = new THREE.TextureLoader();
+  const textures = new Map();
+  const texture = (p) => {
+    if (!textures.has(p.id)) {
+      textures.set(p.id, chargeur.loadAsync(image(p, "etiquette")).then((t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        return { image: t, surface: surfaceEtiquette(t.image) };
+      }));
+    }
+    return textures.get(p.id);
+  };
+
+  let actuel = parfum(id) ?? PARFUMS[0], mats = null, tour = null;
+  // Pour regarder le flacon immobile sous un angle précis : ajouter ?pose=0.4 à l'adresse (en radians).
+  const pose = parseFloat(new URLSearchParams(location.search).get("pose"));
+  const fige = Number.isFinite(pose);
+
+  function habiller(p, t) {
+    if (!mats) return;
+    const m = mats.etiquette;
+    m.map = t?.image ?? null;
+    m.roughnessMap = m.metalnessMap = m.bumpMap = t?.surface ?? null;
+    m.roughness = t ? 1 : 0.6;
+    m.metalness = t ? 1 : 0.1;
+    m.color.set(t ? "#ffffff" : p.couleurs.etiquette);
+    m.needsUpdate = true;
+    const metal = METAUX[p.couleurs.bouchon] ?? METAUX.or;
+    mats.metal.color.set(metal.color);
+    mats.metal.roughness = metal.roughness;
+    mats.jus.color.set(p.couleurs.jus).lerp(BLANC, 0.45); // la couleur compte deux fois (face avant et face arrière du liquide)
+    mats.jus.attenuationColor.set(p.couleurs.jus);
+    element.querySelector("canvas")?.setAttribute("aria-label", nomPour(p) + ". Tournez-le avec les flèches du clavier.");
+    vue.redraw();
+  }
+
+  // Un tour complet en 0,9 s ; l'étiquette change à mi-tour, quand elle ne se voit pas.
+  function pirouette(auMilieu) {
+    const model = vue.model;
+    if (!model || calme) return auMilieu();
+    if (tour) { cancelAnimationFrame(tour.raf); tour.fini || tour.auMilieu(); }
+    const depart = model.rotation.y, debut = performance.now(), duree = 900;
+    tour = { auMilieu, fini: false, raf: 0 };
+    const t = tour;
+    const pas = (now) => {
+      const k = Math.min(1, (now - debut) / duree);
+      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      model.rotation.y = depart + e * Math.PI * 2;
+      if (k >= 0.5 && !t.fini) { t.fini = true; t.auMilieu(); }
+      vue.redraw();
+      if (k < 1) t.raf = requestAnimationFrame(pas); else if (tour === t) tour = null;
+    };
+    t.raf = requestAnimationFrame(pas);
+  }
+
+  const vue = createShowcase(element, {
+    async build() {
+      const { flacon, mats: m } = construire();
+      mats = m;
+      habiller(actuel, await texture(actuel).catch(() => null));
+      return flacon;
+    },
     environment: studio,
     extras: halo,
-    label: "Flacon Maison Éclipse, extrait de parfum 50 ml",
+    label: nomPour(actuel),
     shadow: false,
     background: "#f7f2e8", // ivoire comme la page : le verre transparent a besoin d'un fond opaque derrière lui
-    spin: 0.4,
-    angle: 0.35,
-    tilt: 0.12,
-    room: 1.05,
+    spin: fige ? 0 : 0.35,
+    angle: fige ? pose : 0.42,
+    tilt: 0.1,
+    room: 1.08,
     exposure: 1.05,
+    // l'ombre est ajoutée une fois le flacon cadré, pour ne pas changer le cadrage
+    onReady() { vue.model?.children[0]?.add(ombre()); vue.redraw(); },
   });
+
+  return {
+    async show(nouvel) {
+      const p = parfum(nouvel);
+      if (!p || p === actuel) return;
+      actuel = p;
+      const t = await texture(p).catch(() => null);
+      if (p !== actuel) return; // on a déjà choisi une autre référence entre-temps
+      if (!mats) return; // pas encore construit : il le sera directement avec la bonne étiquette
+      pirouette(() => habiller(p, t));
+    },
+    precharger() { PARFUMS.forEach((p) => texture(p).catch(() => {})); },
+    vue,
+  };
 }

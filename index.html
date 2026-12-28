@@ -4,11 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Maison Éclipse : extraits de parfum</title>
-  <meta name="description" content="Maison Éclipse, extraits de parfum." />
+  <meta name="description" content="Maison Éclipse, extraits de parfum : Blanche Bête, Santal de Paris, Ruby by Kajal et Maison Éclipse." />
   <meta name="theme-color" content="#000000" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">
     {
@@ -20,6 +20,20 @@
   </script>
 </head>
 <body>
+  <a class="evitement" href="#collection">Aller à la collection</a>
+
+  <!-- En-tête : caché pendant l'éclipse, il apparaît quand le site s'illumine (js/site.js) -->
+  <header class="entete est-cache">
+    <a class="marque" href="#accueil" aria-label="Maison Éclipse, accueil">Maison <span>Éclipse</span></a>
+    <button class="menu-bouton" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <nav id="menu" aria-label="Navigation principale">
+      <a href="#collection">Collection</a>
+      <a href="#references">Références</a>
+      <a href="#maison">La Maison</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
   <!-- Ouverture : l'éclipse devient le logo au fil du défilement.
        La section est haute (le défilement fait avancer le film) et la scène reste collée à l'écran.
        Le canvas est ajouté par js/eclipse-intro.js. -->
@@ -42,32 +56,63 @@
 
   <!-- Après l'éclipse, le site est illuminé : fond ivoire et doré -->
   <div class="clair">
-  <!-- Le flacon en 3D, que l'on peut faire tourner. Le canvas est ajouté par js/bottle.js. -->
-  <section class="flacon" id="flacon" aria-labelledby="flacon-titre">
-    <div class="flacon-vue" id="flacon-vue">
-      <!-- Silhouette montrée pendant le chargement, et pour de bon si la 3D ne s'affiche pas -->
-      <div class="flacon-poster" aria-hidden="true"><span class="p-cap"></span><span class="p-body"></span></div>
-    </div>
-    <div class="flacon-texte">
-      <p class="surtitre">Le flacon</p>
-      <h2 id="flacon-titre">Extrait de parfum<br />50 ml</h2>
-      <p>Un verre rectangulaire épais, un bouchon doré et le logo Maison Éclipse en relief.</p>
-      <p class="flacon-aide">Faites-le tourner avec la souris, le doigt ou les flèches du clavier.</p>
-      <p class="flacon-note">Aperçu 3D provisoire, en attendant le modèle du vrai flacon.</p>
-    </div>
-  </section>
+    <section class="ouverture" id="accueil" aria-labelledby="ouverture-titre">
+      <p class="surtitre">Maison de parfum</p>
+      <h2 id="ouverture-titre" class="manifeste">Des extraits nés de l'instant<br />où la lumière s'efface.</h2>
+      <a class="bouton" href="#collection">Découvrir la collection</a>
+    </section>
 
-  <main id="parfums" class="parfums">
-    <h2>Nos extraits</h2>
-    <p class="parfums-intro">Exemples de cases à remplacer par vos vrais parfums.</p>
-    <ul class="grid">
-      <li class="card"><a href="#"><span class="card-name">Parfum un</span><span class="card-notes">Notes à venir</span></a></li>
-      <li class="card"><a href="#"><span class="card-name">Parfum deux</span><span class="card-notes">Notes à venir</span></a></li>
-      <li class="card"><a href="#"><span class="card-name">Parfum trois</span><span class="card-notes">Notes à venir</span></a></li>
-    </ul>
-  </main>
+    <!-- Le flacon en 3D, que l'on fait tourner, et le choix de la référence (js/site.js et js/bottle.js) -->
+    <section class="flacon" id="collection" aria-labelledby="flacon-titre">
+      <div class="flacon-vue" id="flacon-vue">
+        <!-- Silhouette montrée pendant le chargement, et pour de bon si la 3D ne s'affiche pas -->
+        <div class="flacon-poster" aria-hidden="true"><span class="p-cap"></span><span class="p-col"></span><span class="p-body"><span class="p-etiquette"></span></span></div>
+      </div>
+      <div class="flacon-texte">
+        <p class="surtitre">La collection</p>
+        <h2 id="flacon-titre" aria-live="polite">Blanche Bête</h2>
+        <p class="flacon-type">Eau de peau</p>
+        <p class="flacon-accroche"></p>
+        <div class="flacon-notes"></div>
+        <div class="choix" role="group" aria-label="Choisir une référence"></div>
+        <a class="bouton flacon-voir" href="parfum.html?ref=blanche-bete">Voir la fiche <span class="visually-hidden">Blanche Bête</span></a>
+        <p class="flacon-aide">Faites tourner le flacon avec la souris, le doigt ou les flèches du clavier.</p>
+      </div>
+    </section>
+
+    <main id="references" class="references" aria-labelledby="references-titre">
+      <h2 id="references-titre">Nos références</h2>
+      <p class="references-intro">Quatre extraits, un même flacon. Chacun porte son étiquette et sa nuit.</p>
+      <ul class="grille"></ul>
+    </main>
+
+    <section class="maison" id="maison" aria-labelledby="maison-titre">
+      <p class="surtitre">La Maison</p>
+      <h2 id="maison-titre">Un instant rare, mis en flacon</h2>
+      <p>Une éclipse ne dure que quelques minutes. Le ciel s'assombrit, l'air se rafraîchit, et tout devient plus intense. Maison Éclipse compose ses parfums autour de cet instant : des extraits concentrés, pensés pour la peau, présentés dans un verre épais et un bouchon de métal.</p>
+    </section>
+
+    <footer class="pied" id="contact">
+      <div class="pied-marque">Maison <span>Éclipse</span></div>
+      <div class="pied-bloc">
+        <h2>Contact</h2>
+        <p>Pour une commande ou une question, écrivez-nous.</p>
+        <p class="a-venir">Adresse e-mail et réseaux à ajouter</p>
+      </div>
+      <div class="pied-bloc">
+        <h2>Références</h2>
+        <ul>
+          <li><a href="parfum.html?ref=blanche-bete">Blanche Bête</a></li>
+          <li><a href="parfum.html?ref=santal-de-paris">Santal de Paris</a></li>
+          <li><a href="parfum.html?ref=ruby-kajal">Ruby by Kajal</a></li>
+          <li><a href="parfum.html?ref=maison-eclipse">Maison Éclipse</a></li>
+        </ul>
+      </div>
+      <p class="pied-mention">© 2026 Maison Éclipse</p>
+    </footer>
   </div>
 
+  <script type="module" src="js/site.js"></script>
   <script type="module">
     const section = document.querySelector("#intro");
     // three.js est chargé après la page, pour ne jamais retarder l'affichage.
@@ -80,17 +125,7 @@
         section.classList.add("is-fallback");
       }
     };
-    // Le flacon : se charge tout seul quand on s'approche de la section.
-    const flacon = async () => {
-      try {
-        const { createBottle } = await import("./js/bottle.js");
-        createBottle(document.querySelector("#flacon-vue"));
-      } catch (e) {
-        // la silhouette reste affichée
-      }
-    };
-    const toutLancer = () => { go(); flacon(); };
-    if (document.readyState === "complete") toutLancer(); else addEventListener("load", toutLancer);
+    if (document.readyState === "complete") go(); else addEventListener("load", go);
   </script>
 </body>
 </html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maison Éclipse : fiche parfum</title>
+  <meta name="description" content="Fiche parfum Maison Éclipse." />
+  <meta name="theme-color" content="#f7f2e8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="page-fiche">
+  <a class="evitement" href="#fiche">Aller à la fiche</a>
+  <div class="clair">
+    <header class="entete">
+      <a class="marque" href="index.html#accueil" aria-label="Maison Éclipse, accueil">Maison <span>Éclipse</span></a>
+      <button class="menu-bouton" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+      <nav id="menu" aria-label="Navigation principale">
+        <a href="index.html#collection">Collection</a>
+        <a href="index.html#references">Références</a>
+        <a href="index.html#maison">La Maison</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+    </header>
+
+    <!-- Rempli par js/site.js d'après la référence de l'adresse (?ref=...) et js/parfums.js -->
+    <main id="fiche" class="fiche"></main>
+
+    <footer class="pied pied-court">
+      <div class="pied-marque">Maison <span>Éclipse</span></div>
+      <p class="pied-mention">© 2026 Maison Éclipse</p>
+    </footer>
+  </div>
+  <script type="module" src="js/site.js"></script>
+</body>
+</html>
