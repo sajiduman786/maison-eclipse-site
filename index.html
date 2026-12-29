@@ -83,7 +83,7 @@
         <span class="ic-coin ic-hg">Maison Éclipse</span>
         <span class="ic-coin ic-hd">Extraits de parfum</span>
         <span class="ic-coin ic-bg">I — L'éclipse</span>
-        <span class="ic-coin ic-bd">IV références</span>
+        <span class="ic-coin ic-bd">XIV références</span>
       </div>
 
       <!-- Phrases qui accompagnent l'éclipse, entre deux moments du défilement (0 = haut, 1 = fin de la section) -->
@@ -97,16 +97,14 @@
   <!-- Le site illuminé : ivoire et doré -->
   <div class="clair">
 
-    <!-- 2. Manifeste : les mots s'allument au défilement, deux photos flottent en profondeur -->
+    <!-- 2. Manifeste : les mots s'allument au défilement -->
     <section class="ouverture" id="accueil" aria-labelledby="ouverture-titre">
-      <figure class="flottant flottant-a" data-vitesse="-0.25"><img src="assets/parfums/blanche-bete/flacon.jpg" alt="" width="700" height="1000" loading="lazy" decoding="async" /></figure>
-      <figure class="flottant flottant-b" data-vitesse="0.2"><img src="assets/parfums/santal-de-paris/flacon.jpg" alt="" width="700" height="1000" loading="lazy" decoding="async" /></figure>
       <p class="surtitre revele">Maison de parfum</p>
       <h2 id="ouverture-titre" class="manifeste">Des extraits nés de l'instant où la lumière s'efface, et où tout devient plus intense.</h2>
       <a class="bouton magnetique revele" href="#collection">Découvrir la collection</a>
     </section>
 
-    <!-- 3. La collection : le flacon 3D reste à l'écran, le défilement fait défiler les quatre références -->
+    <!-- 3. La collection : le flacon 3D reste à l'écran, le défilement fait défiler les références -->
     <section class="collection" id="collection" aria-labelledby="flacon-titre">
       <div class="collection-scene">
         <div class="collection-vue">
@@ -135,7 +133,7 @@
       <div class="gh-piste">
         <div class="gh-intro">
           <p class="surtitre">Nos références</p>
-          <h2 id="references-titre" class="titre-revele">Quatre extraits, un même flacon.</h2>
+          <h2 id="references-titre" class="titre-revele"><span class="references-nombre">Quatorze</span> extraits, un même flacon.</h2>
           <p class="gh-sous">Chacun porte son étiquette et sa nuit.</p>
         </div>
         <ul class="gh-liste"></ul>
@@ -180,12 +178,7 @@
       </div>
       <div class="pied-bloc">
         <h2>Références</h2>
-        <ul>
-          <li><a href="parfum.html?ref=blanche-bete">Blanche Bête</a></li>
-          <li><a href="parfum.html?ref=santal-de-paris">Santal de Paris</a></li>
-          <li><a href="parfum.html?ref=ruby-kajal">Ruby by Kajal</a></li>
-          <li><a href="parfum.html?ref=maison-eclipse">Maison Éclipse</a></li>
-        </ul>
+        <ul class="pied-references"><!-- rempli depuis js/parfums.js --></ul>
       </div>
       <p class="pied-mention">© 2026 Maison Éclipse <a class="pied-haut" href="#intro">Revenir à l'éclipse ↑</a></p>
     </footer>

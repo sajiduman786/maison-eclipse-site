@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pose de l'étiquette sur la photo du flacon</title>
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="rendu"></canvas>
+<script type="module">
+// Pose l'étiquette de chaque référence (assets/parfums/<id>/etiquette.png) sur une photo du flacon,
+// avec un papier grainé, une dorure (ou une encre) en relief et l'éclairage de la photo.
+// Les photos d'origine, jamais retouchées, sont dans etiquettes/photos-origine/<id>.jpg.
+// Une référence sans photo à elle prend celle d'un flacon au même bouchon (couleurs.bouchon dans js/parfums.js).
+// Utilisation : photo.html?ref=santal-de-paris — exporté en assets/parfums/<id>/flacon.jpg par exporter-photos.ps1
+import { parfum } from "../js/parfums.js";
+
+// Chaque photo d'origine (700 x 1000 px) : emplacement de l'ancienne étiquette (bord gauche, haut, largeur, hauteur)
+// et, au besoin, le bouchon (trapèze : haut, bas, gauche et droite en haut puis en bas) pour le teinter.
+const PHOTOS = {
+  "santal-de-paris": { etiquette: { x: 218, y: 353, l: 251, h: 484 } },
+  "blanche-bete": { etiquette: { x: 215, y: 346, l: 266, h: 514 } },
+  "ruby-kajal": { etiquette: { x: 203, y: 330, l: 280, h: 573 } },
+  "maison-eclipse": {
+    etiquette: { x: 218, y: 338, l: 267, h: 509 },
+    bouchon: { haut: 62, bas: 238, g1: 262, d1: 448, g2: 243, d2: 467 },
+  },
+};
+// Photo prêtée aux références qui n'en ont pas encore, selon la couleur de leur bouchon
+const PHOTO_PAR_BOUCHON = { or: "santal-de-paris", argent: "blanche-bete", noir: "maison-eclipse" };
+
+// Proportions de la nouvelle étiquette (1416 x 2364 = 0,599), resserrée de 4 % pour rester dans le verre
+const PROPORTION = 0.575;
+
+const ref = new URLSearchParams(location.search).get("ref") || "santal-de-paris";
+const p = parfum(ref);
+const base = PHOTOS[ref] ? ref : PHOTO_PAR_BOUCHON[p?.couleurs?.bouchon] || "santal-de-paris";
+const photoBase = PHOTOS[base];
+const bouchonActuel = base === "blanche-bete" ? "argent" : "or";
+const bouchonVoulu = PHOTOS[ref] ? bouchonActuel : p?.couleurs?.bouchon || bouchonActuel;
+
+const charger = (src) => new Promise((ok, ko) => {
+  const im = new Image();
+  im.onload = () => ok(im);
+  im.onerror = () => ko(new Error(src));
+  im.src = src;
+});
+
+// Bruit déterministe, pour que chaque export donne la même image
+function alea(graine) {
+  let s = graine >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+
+// Réduit une image par moitiés successives : un trait fin reste net sans scintiller
+function reduire(im, l, h) {
+  let c = document.createElement("canvas");
+  c.width = im.width; c.height = im.height;
+  c.getContext("2d").drawImage(im, 0, 0);
+  while (c.width / 2 > l) {
+    const d = document.createElement("canvas");
+    d.width = Math.round(c.width / 2); d.height = Math.round(c.height / 2);
+    const g = d.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    g.drawImage(c, 0, 0, d.width, d.height);
+    c = d;
+  }
+  const d = document.createElement("canvas");
+  d.width = l; d.height = h;
+  const g = d.getContext("2d");
+  g.imageSmoothingQuality = "high";
+  g.drawImage(c, 0, 0, l, h);
+  return d;
+}
+
+// Les deux couleurs de l'étiquette, lues sur l'image : le fond (marge) et l'écriture (le cadre)
+function couleursEtiquette(im) {
+  const c = document.createElement("canvas");
+  c.width = im.width; c.height = im.height;
+  const g = c.getContext("2d");
+  g.drawImage(im, 0, 0);
+  const px = (x, y) => Array.from(g.getImageData(x, y, 1, 1).data.slice(0, 3));
+  const fond = px(20, 20);
+  const encre = px(66, Math.round(im.height / 2));
+  const [r, v, b] = encre;
+  const ecart = Math.max(r, v, b) - Math.min(r, v, b);
+  // Or et argent sont des dorures à chaud (reflet métallique) ; le reste est une encre (léger satiné)
+  const matiere = r - b > 50 && r < 235 ? "or" : ecart < 24 && lum(encre) > 130 && lum(encre) < 225 ? "argent" : "encre";
+  return { fond, encre, matiere };
+}
+
+// Fabrique l'étiquette « imprimée » à 2 fois la taille finale : papier, dorure ou encre, relief, lumière
+function etiquetteMatiere(im, l, h, { fond, encre, matiere }) {
+  const L = l * 2, H = h * 2;
+  const c = reduire(im, L, H);
+  const g = c.getContext("2d");
+  const data = g.getImageData(0, 0, L, H);
+  const px = data.data;
+  const r = alea(7);
+
+  // Part d'écriture de chaque pixel : 0 = papier, 1 = encre (projection entre les deux couleurs)
+  const axe = [encre[0] - fond[0], encre[1] - fond[1], encre[2] - fond[2]];
+  const n2 = axe[0] ** 2 + axe[1] ** 2 + axe[2] ** 2 || 1;
+  const t = new Float32Array(L * H);
+  for (let i = 0; i < L * H; i++) {
+    const v = ((px[i * 4] - fond[0]) * axe[0] + (px[i * 4 + 1] - fond[1]) * axe[1] + (px[i * 4 + 2] - fond[2]) * axe[2]) / n2;
+    t[i] = Math.min(1, Math.max(0, v));
+  }
+
+  // Grain du papier : bruit fin + fibres horizontales légères (plus discret sur un papier clair)
+  const clair = lum(fond) > 150;
+  const forceGrain = clair ? 0.06 : 0.16;
+  const fibres = new Float32Array(H);
+  for (let y = 0; y < H; y++) fibres[y] = (r() - 0.5) * (clair ? 0.02 : 0.05);
+  const metal = matiere !== "encre";
+
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < L; x++) {
+      const i = y * L + x;
+      const u = x / L, v = y / H;
+
+      // Lumière de la photo : venue du haut, un peu à gauche, qui retombe vers les bords
+      const dx = u - 0.42, dy = v - 0.3;
+      const lumiere = 1.06 - (clair ? 0.24 : 0.32) * Math.sqrt(dx * dx * 1.6 + dy * dy * 0.7);
+
+      const grain = (1 + (r() - 0.5) * forceGrain + fibres[y]) * lumiere;
+      const a = t[i];
+      let e = [0, 0, 0];
+      if (a > 0) {
+        const tl = t[Math.max(0, y - 1) * L + Math.max(0, x - 1)];
+        const br = t[Math.min(H - 1, y + 1) * L + Math.min(L - 1, x + 1)];
+        const relief = br - tl; // bord haut-gauche éclairé, bas-droit dans l'ombre
+        if (metal) {
+          // Dorure : reflet métallique en bandes diagonales douces
+          const bande = 0.5 + 0.5 * Math.sin((u * 1.4 + v * 2.2) * 6.5 + 1.2) * Math.cos(v * 3.1 - u * 2.0);
+          const m = Math.min(1.25, Math.max(0, 0.32 + 0.62 * bande * lumiere + (r() - 0.5) * 0.12 - relief * 0.55));
+          const k = 0.55 + 0.75 * m;
+          e = [encre[0] * k, encre[1] * k, encre[2] * k];
+        } else {
+          // Encre : couleur pleine, à peine satinée, avec le même petit relief
+          const k = (0.95 + (r() - 0.5) * 0.06 - relief * 0.12) * lumiere;
+          e = [encre[0] * k, encre[1] * k, encre[2] * k];
+        }
+      }
+      px[i * 4] = fond[0] * grain * (1 - a) + e[0] * a;
+      px[i * 4 + 1] = fond[1] * grain * (1 - a) + e[1] * a;
+      px[i * 4 + 2] = fond[2] * grain * (1 - a) + e[2] * a;
+      px[i * 4 + 3] = 255;
+    }
+  }
+  g.putImageData(data, 0, 0);
+  return c;
+}
+
+// Teinte le bouchon doré de la photo en noir laqué (ou en argent) en gardant ses reflets
+function teindreBouchon(g, zone, voulu) {
+  const { haut, bas, g1, d1, g2, d2 } = zone;
+  const x0 = Math.min(g1, g2) - 2, x1 = Math.max(d1, d2) + 2;
+  const img = g.getImageData(x0, haut, x1 - x0, bas - haut);
+  const d = img.data;
+  const w = x1 - x0;
+  for (let y = 0; y < bas - haut; y++) {
+    const f = y / (bas - haut);
+    const gauche = g1 + (g2 - g1) * f, droite = d1 + (d2 - d1) * f;
+    for (let x = 0; x < w; x++) {
+      const X = x0 + x;
+      // Fondu de 1,5 px sur le contour du trapèze
+      const dedans = Math.min(1, Math.max(0, Math.min(X - gauche, droite - X) / 1.5 + 0.5));
+      if (dedans <= 0) continue;
+      const i = (y * w + x) * 4;
+      const c = [d[i], d[i + 1], d[i + 2]];
+      const mx = Math.max(...c), mn = Math.min(...c);
+      const sat = mx ? (mx - mn) / mx : 0;
+      const L = lum(c) / 255;
+      // On ne touche qu'au métal doré (saturé) ou à ses reflets clairs, pas au tissu du fond
+      const masque = dedans * Math.min(1, Math.max(0, (sat - 0.12) / 0.12, (L - 0.62) / 0.1));
+      if (masque <= 0) continue;
+      let n;
+      if (voulu === "noir") {
+        const v = 255 * (0.035 + 0.6 * Math.pow(L, 2.3));
+        n = [v * 0.97, v * 0.98, v * 1.03];
+      } else {
+        const v = 255 * Math.min(1, 0.08 + 0.95 * Math.pow(L, 1.1));
+        n = [v * 0.98, v, v * 1.02];
+      }
+      d[i] = c[0] + (n[0] - c[0]) * masque;
+      d[i + 1] = c[1] + (n[1] - c[1]) * masque;
+      d[i + 2] = c[2] + (n[2] - c[2]) * masque;
+    }
+  }
+  g.putImageData(img, x0, haut);
+}
+
+async function rendre() {
+  if (!p) throw new Error("référence inconnue " + ref);
+  const [photo, etiquette] = await Promise.all([
+    charger(`photos-origine/${base}.jpg`),
+    charger(`../assets/parfums/${ref}/etiquette.png`),
+  ]);
+  const toile = document.getElementById("rendu");
+  toile.width = photo.width; toile.height = photo.height;
+  const g = toile.getContext("2d");
+  g.drawImage(photo, 0, 0);
+
+  if (bouchonVoulu !== bouchonActuel && photoBase.bouchon) teindreBouchon(g, photoBase.bouchon, bouchonVoulu);
+
+  // La nouvelle étiquette couvre l'ancienne : même hauteur, même centre, largeur selon ses proportions
+  const ancienne = photoBase.etiquette;
+  const h = ancienne.h;
+  const l = Math.round(h * PROPORTION);
+  const x = Math.round(ancienne.x + ancienne.l / 2 - l / 2);
+  const y = ancienne.y;
+  const couleurs = couleursEtiquette(etiquette);
+  const matiere = etiquetteMatiere(etiquette, l, h, couleurs);
+
+  // Ombre portée très courte : l'épaisseur du papier sur le verre
+  g.save();
+  g.shadowColor = "rgba(0,0,0,0.55)";
+  g.shadowBlur = 5;
+  g.shadowOffsetX = 1;
+  g.shadowOffsetY = 2;
+  g.fillStyle = `rgb(${couleurs.fond.map((c) => Math.round(c * 0.8)).join(",")})`;
+  g.fillRect(x, y, l, h);
+  g.restore();
+
+  g.imageSmoothingQuality = "high";
+  g.drawImage(matiere, x, y, l, h);
+
+  // Tranche du papier : bord sombre fin, filet clair en haut
+  g.strokeStyle = lum(couleurs.fond) > 150 ? "rgba(0,0,0,0.28)" : "rgba(0,0,0,0.45)";
+  g.lineWidth = 1;
+  g.strokeRect(x + 0.5, y + 0.5, l - 1, h - 1);
+  g.fillStyle = "rgba(255,240,210,0.10)";
+  g.fillRect(x + 1, y + 1, l - 2, 1);
+
+  // Reflet du verre par-dessus : une bande claire très légère sur la droite, comme sur la photo
+  const reflet = g.createLinearGradient(x, 0, x + l, 0);
+  reflet.addColorStop(0, "rgba(255,255,255,0.035)");
+  reflet.addColorStop(0.12, "rgba(255,255,255,0)");
+  reflet.addColorStop(0.86, "rgba(255,255,255,0)");
+  reflet.addColorStop(0.94, "rgba(255,250,235,0.05)");
+  reflet.addColorStop(1, "rgba(255,255,255,0.01)");
+  g.fillStyle = reflet;
+  g.fillRect(x, y, l, h);
+
+  document.title = "pret";
+}
+
+rendre().catch((e) => { document.title = "erreur " + e.message; });
+</script>
+</body>
+</html>

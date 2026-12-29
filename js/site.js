@@ -5,6 +5,54 @@ import { PARFUMS, parfum, image, lien } from "./parfums.js";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const NIVEAUX = [["tete", "Notes de tête"], ["coeur", "Notes de cœur"], ["fond", "Notes de fond"]];
 
+// Photo du flacon ; tant qu'une référence n'en a pas (photo: false), son étiquette, posée sur sa couleur.
+const aPhoto = (p) => p.photo !== false;
+const visuel = (p) => aPhoto(p)
+  ? `<img src="${image(p, "flacon")}" alt="" width="700" height="1000" loading="lazy" decoding="async" />`
+  : `<img class="visuel-etiquette" src="${image(p, "etiquette", "png")}" alt="" width="1416" height="2364" loading="lazy" decoding="async" />`;
+const fondVisuel = (p) => (aPhoto(p) ? "" : ` style="background:${p.couleurs.etiquette}"`);
+// Chiffres romains, pour le nombre de références de l'ouverture
+const romain = (n) => [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]].reduce((s, [v, l]) => { while (n >= v) { s += l; n -= v; } return s; }, "");
+// Nombre en toutes lettres, pour le titre des références (au-delà de vingt, le titre garde le chiffre)
+const enLettres = (n) => ["Zéro", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix", "Onze", "Douze",
+  "Treize", "Quatorze", "Quinze", "Seize", "Dix-sept", "Dix-huit", "Dix-neuf", "Vingt"][n] ?? String(n);
+
+// Étoiles dorées (note de 0 à 5). Une étoile vide n'a que son contour.
+const ETOILE = "M12 2.6l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.5 6.6-.8z";
+const etoiles = (note) =>
+  `<span class="etoiles" role="img" aria-label="${note} sur 5">${[1, 2, 3, 4, 5]
+    .map((i) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="${i <= Math.floor(note + 0.25) ? "pleine" : ""}"><path d="${ETOILE}"/></svg>`)
+    .join("")}</span>`;
+
+// Rubrique « Les avis » de la fiche
+function avis(p) {
+  const liste = p.avis || [];
+  const titre = `<h2 id="avis-titre">Les avis</h2>`;
+  if (!liste.length) {
+    return `<section class="avis" aria-labelledby="avis-titre">${titre}
+      <div class="avis-vide">
+        ${etoiles(0)}
+        <p class="avis-vide-titre">Aucun avis pour le moment</p>
+        <p>Après chaque commande, nos clients sont invités à partager leur impression sur ${esc(p.nom)}. Leurs avis vérifiés apparaîtront ici.</p>
+      </div>
+    </section>`;
+  }
+  const moyenne = liste.reduce((t, a) => t + a.note, 0) / liste.length;
+  const date = (d) => new Date(d).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  return `<section class="avis" aria-labelledby="avis-titre">${titre}
+    <div class="avis-resume">
+      <p class="avis-moyenne">${moyenne.toFixed(1).replace(".", ",")}<span>/5</span></p>
+      ${etoiles(moyenne)}
+      <p class="avis-nombre">${liste.length} avis vérifié${liste.length > 1 ? "s" : ""}</p>
+    </div>
+    <ul class="avis-liste">${liste.map((a) => `<li>
+      ${etoiles(a.note)}
+      <blockquote>${esc(a.texte)}</blockquote>
+      <p class="avis-auteur">${esc(a.nom)} · <span>${date(a.date)}</span> · <span class="avis-verifie">Achat vérifié</span></p>
+    </li>`).join("")}</ul>
+  </section>`;
+}
+
 // three.js est chargé après la page, pour ne jamais retarder l'affichage. Sans lui, la silhouette reste.
 async function flacon3d(element, id) {
   try {
@@ -18,10 +66,10 @@ async function flacon3d(element, id) {
 function carte(p) {
   return `<li class="ref">
     <a href="${lien(p)}">
-      <span class="ref-photo"><img src="${image(p, "flacon")}" alt="" width="700" height="1000" loading="lazy" decoding="async" /></span>
+      <span class="ref-photo"${fondVisuel(p)}>${visuel(p)}</span>
       <span class="ref-type">${esc(p.type)}</span>
       <span class="ref-nom">${esc(p.nom)}</span>
-      <span class="ref-accroche">${esc(p.accroche)}</span>
+      <span class="ref-accroche">${esc(p.accroche ?? "")}</span>
       <span class="ref-lien">Voir la fiche</span>
     </a>
   </li>`;
@@ -76,6 +124,8 @@ function accueil() {
   const voir = zone.querySelector(".flacon-voir"), choix = zone.querySelector(".choix");
   const actuel = zone.querySelector(".cn-actuel");
   zone.querySelector(".cn-total").textContent = num(PARFUMS.length - 1);
+  const compte = document.querySelector(".ic-bd");
+  if (compte) compte.textContent = `${romain(PARFUMS.length)} références`;
 
   choix.innerHTML = PARFUMS.map((p) =>
     `<button type="button" data-id="${p.id}" style="--etiquette:${p.couleurs.etiquette};--dorure:${p.couleurs.filet}" aria-pressed="false">
@@ -85,7 +135,7 @@ function accueil() {
   const remplir = (p) => {
     titre.textContent = p.nom;
     type.textContent = p.type;
-    accroche.textContent = p.accroche;
+    accroche.textContent = p.accroche ?? "";
     notes.innerHTML = resumeNotes(p);
   };
 
@@ -145,11 +195,11 @@ function accueil() {
   document.querySelector(".gh-liste").innerHTML = PARFUMS.map((p, i) => `<li class="gh-carte">
     <a href="${lien(p)}" data-curseur="Voir">
       <span class="gh-num" aria-hidden="true">${num(i)}</span>
-      <span class="gh-photo"><img src="${image(p, "flacon")}" alt="" width="700" height="1000" loading="lazy" decoding="async" /></span>
+      <span class="gh-photo"${fondVisuel(p)}>${visuel(p)}</span>
       <span class="gh-info">
         <span class="ref-type">${esc(p.type)}</span>
         <span class="ref-nom">${esc(p.nom)}</span>
-        <span class="ref-accroche">${esc(p.accroche)}</span>
+        <span class="ref-accroche">${esc(p.accroche ?? "")}</span>
         <span class="ref-lien">Voir la fiche</span>
       </span>
     </a>
@@ -158,6 +208,12 @@ function accueil() {
   // Bandeau des noms : deux fois la même suite, pour qu'elle boucle sans couture
   const suite = `<span class="bandeau-suite">${PARFUMS.map((p) => `<span>${esc(p.nom)}</span><span class="bd-sep"></span>`).join("")}</span>`;
   document.querySelector(".bandeau-rail").innerHTML = suite + suite;
+
+  // Titre de la galerie et liste du pied de page : suivent le nombre de références
+  const nombre = document.querySelector(".references-nombre");
+  if (nombre) nombre.textContent = enLettres(PARFUMS.length);
+  const pied = document.querySelector(".pied-references");
+  if (pied) pied.innerHTML = PARFUMS.map((p) => `<li><a href="${lien(p)}">${esc(p.nom)}</a></li>`).join("");
 }
 
 // ---------- Fiche produit (parfum.html?ref=...) ----------
@@ -173,7 +229,7 @@ function fiche() {
     return;
   }
   document.title = `${p.nom}, ${p.type.toLowerCase()} : Maison Éclipse`;
-  document.querySelector('meta[name="description"]')?.setAttribute("content", `${p.nom}, ${p.type.toLowerCase()} Maison Éclipse. ${p.accroche}`);
+  document.querySelector('meta[name="description"]')?.setAttribute("content", `${p.nom}, ${p.type.toLowerCase()} Maison Éclipse.${p.accroche ? " " + p.accroche : ""}`);
   const aVenir = (v) => (v ? esc(v) : `<span class="a-venir">À venir</span>`);
   const i = PARFUMS.indexOf(p), avant = PARFUMS[(i - 1 + PARFUMS.length) % PARFUMS.length], apres = PARFUMS[(i + 1) % PARFUMS.length];
 
@@ -188,8 +244,8 @@ function fiche() {
       <div class="fiche-texte">
         <p class="surtitre">${esc(p.type)}</p>
         <h1>${esc(p.nom)}</h1>
-        <p class="fiche-accroche">${esc(p.accroche)}</p>
-        <p class="fiche-description">${esc(p.description)}</p>
+        ${p.accroche ? `<p class="fiche-accroche">${esc(p.accroche)}</p>` : ""}
+        <p class="fiche-description">${p.description ? esc(p.description) : `La fiche de ${esc(p.nom)} sera bientôt complétée : notes, histoire et contenance.`}</p>
         <dl class="fiche-infos">
           <div><dt>Famille</dt><dd>${aVenir(p.famille)}</dd></div>
           <div><dt>Concentration</dt><dd>${esc(p.type)}</dd></div>
@@ -209,11 +265,15 @@ function fiche() {
     </section>
 
     <section class="galerie" aria-label="Photos">
-      <figure><img src="${image(p, "flacon")}" alt="Le flacon ${esc(p.nom)} posé sur un tissu sombre" width="700" height="1000" loading="lazy" decoding="async" /><figcaption>Le flacon</figcaption></figure>
+      ${aPhoto(p)
+        ? `<figure><img src="${image(p, "flacon")}" alt="Le flacon ${esc(p.nom)} posé sur un tissu sombre" width="700" height="1000" loading="lazy" decoding="async" /><figcaption>Le flacon</figcaption></figure>`
+        : `<figure class="galerie-vide"><div><span class="pastille" aria-hidden="true"></span><p>Photo du flacon à venir</p></div><figcaption>Le flacon</figcaption></figure>`}
       ${p.carte
         ? `<figure><img src="${image(p, "notes")}" alt="Carte olfactive de ${esc(p.nom)} : ${NIVEAUX.map(([k, t]) => `${t.toLowerCase()} ${p.notes[k].join(", ")}`).join(" ; ")}" width="900" height="1284" loading="lazy" decoding="async" /><figcaption>La carte olfactive</figcaption></figure>`
         : `<figure class="galerie-vide"><div><span class="pastille" aria-hidden="true"></span><p>Carte olfactive à venir</p></div><figcaption>La carte olfactive</figcaption></figure>`}
     </section>
+
+    ${avis(p)}
 
     <nav class="voisins" aria-label="Autres références">
       <a href="${lien(avant)}" rel="prev"><span>Précédent</span>${esc(avant.nom)}</a>

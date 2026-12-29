@@ -179,22 +179,6 @@ function manifeste() {
     opacity: 1, stagger: 0.1, ease: "none",
     scrollTrigger: { trigger: titre, start: "top 80%", end: "bottom 45%", scrub: true },
   });
-  // Photos flottantes : elles s'ouvrent comme un rideau, puis glissent à leur propre vitesse.
-  for (const fig of $$(".flottant", section)) {
-    const v = parseFloat(fig.dataset.vitesse) || 0;
-    gsap.fromTo(fig, { clipPath: "inset(100% 0% 0% 0%)" }, {
-      clipPath: "inset(0% 0% 0% 0%)", duration: 1.6, ease: "expo.inOut",
-      scrollTrigger: { trigger: section, start: "top 70%" },
-    });
-    gsap.fromTo(fig, { yPercent: -v * 60 }, {
-      yPercent: v * 60, ease: "none",
-      scrollTrigger: { trigger: section, start: "top bottom", end: "bottom top", scrub: true },
-    });
-    gsap.fromTo($("img", fig), { scale: 1.35 }, {
-      scale: 1, ease: "none",
-      scrollTrigger: { trigger: section, start: "top bottom", end: "bottom top", scrub: true },
-    });
-  }
 }
 
 // ---------- La collection ----------
@@ -215,12 +199,12 @@ function collectionAnimee(mm, lenis) {
   };
   const pencher = gsap.quickTo(pose, "penche", { duration: 0.8, ease: "power3.out", onUpdate: appliquer });
 
-  // Grand écran : la scène reste à l'écran pendant que l'on fait défiler les quatre références.
+  // Grand écran : la scène reste à l'écran pendant que l'on fait défiler les références.
   mm.add("(min-width: 900px)", () => {
     section.classList.add("est-epinglee");
     const barre = $(".collection-progres span", section);
     const st = ScrollTrigger.create({
-      trigger: section, start: "top top", end: () => `+=${innerHeight * n * 0.85}`,
+      trigger: section, start: "top top", end: () => `+=${innerHeight * n * (n > 6 ? 0.5 : 0.85)}`, // beaucoup de références : chacune défile plus vite
       pin: true, refreshPriority: 3, anticipatePin: 1,
       onUpdate(self) {
         collection.afficher(Math.min(n - 1, Math.floor(self.progress * n)));

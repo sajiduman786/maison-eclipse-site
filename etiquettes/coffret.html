@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Étiquette coffret · Maison Éclipse</title>
+  <style>
+    @page { size: 30mm 50mm; margin: 0; }
+    html, body { margin: 0; }
+    body { background: #0f1220; color: #efe6d2; font: 15px/1.5 Georgia, serif; }
+    body.brut { background: #fff; }
+    body.brut canvas, body.brut svg { display: block; }
+    main { display: flex; gap: 48px; align-items: flex-end; justify-content: center; padding: 40px; flex-wrap: wrap; }
+    figure { margin: 0; display: grid; gap: 10px; justify-items: center; }
+    figure canvas { height: 600px; width: auto; }
+    figure canvas.pixels { image-rendering: pixelated; }
+    figcaption { color: #a39a86; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <script src="marque.js"></script>
+  <script src="etiquettes.js"></script>
+  <script src="coffret.js"></script>
+  <script>
+    // Modes :
+    //  coffret.html            : aperçu en or sur étiquette noire + le fichier d'impression
+    //  coffret.html?imprimer   : l'image d'impression seule, 1:1 (354 x 591 px), pour exporter-coffret.ps1
+    //  coffret.html?apercu     : l'aperçu or sur noir, 4 fois plus fin
+    //  coffret.html?pdf        : le SVG seul à 30 x 50 mm, pour l'impression en PDF vectoriel
+    //  coffret.html?svg        : le code SVG dans un bloc texte, récupéré par exporter-coffret.ps1
+    //  coffret.html?site=<id>  : l'étiquette d'une référence dans ses couleurs (js/parfums.js), 4 fois plus fine,
+    //                            pour le flacon 3D du site (assets/parfums/<id>/etiquette.png)
+    const q = new URLSearchParams(location.search);
+    chargerCinzel().then(async () => {
+      if (q.has("site")) {
+        const { parfum } = await import("../js/parfums.js");
+        const p = parfum(q.get("site"));
+        document.body.className = "brut";
+        rendreCoffret(4, false, p.couleurs.filet, p.couleurs.etiquette, "", etiquetteDe(p.id)).then((c) => document.body.append(c));
+      } else if (q.has("imprimer")) {
+        document.body.className = "brut";
+        rendreCoffret().then((c) => document.body.append(c));
+      } else if (q.has("apercu")) {
+        document.body.className = "brut";
+        rendreCoffret(4, false, "url(#or)", "#121216", OR_DEFS).then((c) => document.body.append(c));
+      } else if (q.has("pdf")) {
+        document.body.className = "brut";
+        document.body.innerHTML = svgCoffret("#000", null);
+      } else if (q.has("svg")) {
+        const s = document.createElement("script");
+        s.type = "text/plain";
+        s.id = "sortie";
+        s.textContent = `<?xml version="1.0" encoding="UTF-8"?>\n` + svgCoffret("#000", null);
+        document.body.append(s);
+      } else {
+        const main = document.createElement("main");
+        main.innerHTML = `<figure id="or"><figcaption>Ruban or · étiquette noire</figcaption></figure>
+          <figure id="fichier"><figcaption>Fichier d'impression · ${PX.l} × ${PX.h} px · ${DPI} dpi</figcaption></figure>`;
+        document.body.append(main);
+        rendreCoffret(4, false, "url(#or)", "#121216", OR_DEFS).then((c) => main.querySelector("#or").prepend(c));
+        rendreCoffret().then((c) => { c.className = "pixels"; main.querySelector("#fichier").prepend(c); });
+      }
+    });
+  </script>
+</body>
+</html>

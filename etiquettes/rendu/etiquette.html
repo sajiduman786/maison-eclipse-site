@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Étiquette dorée sur noir mat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Crimson+Text:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    /* L'étiquette posée sur l'ivoire du site, comme sur une table d'atelier */
+    :root {
+      --ivoire: #f7f2e8; --or: #c9a96e; --or-fonce: #8f7038; --encre: #1d1a15; --doux: #6f6656;
+      --titre: "Cormorant Garamond", Georgia, serif; --texte: "Crimson Text", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { width: 100vw; height: 100vh; overflow: hidden; background: var(--ivoire); color: var(--encre); font-family: var(--texte); display: grid; grid-template-rows: auto 1fr; }
+    header { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 36px 56px 0; }
+    .surtitre { margin: 0; color: var(--or-fonce); letter-spacing: .2em; text-transform: uppercase; font-size: 13px; }
+    h1 { margin: 4px 0 0; font-family: var(--titre); font-weight: 500; font-size: 34px; }
+    header p { margin: 0; max-width: 46ch; color: var(--doux); font-size: 16px; text-align: right; text-wrap: balance; }
+    .scene { position: relative; min-height: 0; }
+    .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+    .attente { position: absolute; inset: 0; display: grid; place-items: center; color: var(--doux); letter-spacing: .14em; text-transform: uppercase; font-size: 14px; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="surtitre">Papier noir mat · ruban doré · 30 × 50 mm</p>
+      <h1>L'étiquette Maison Éclipse</h1>
+    </div>
+    <p>La même étiquette sur tous les flacons. Bougez la souris dessus : la dorure accroche la lumière, le papier noir reste mat.</p>
+  </header>
+  <div class="scene" data-key="scene">
+    <div class="attente">Préparation des étiquettes…</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    const PARFUMS = ["maison-eclipse"]; // l'étiquette unique
+    const ET = { w: 0.03, h: 0.05, r: 0.002 }; // étiquette 30 x 50 mm aux coins arrondis, en mètres
+    const PAS = 0.039; // écart entre les étiquettes
+    const OR_DU_SITE = "#c9a96e"; // --or dans css/style.css
+
+    const zoneScene = document.querySelector(".scene");
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    const canvas = renderer.domElement;
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "Étiquette Maison Éclipse imprimée en doré sur papier noir mat.");
+    zoneScene.prepend(canvas);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#f7f2e8");
+
+    // Reflets de studio : grandes boîtes à lumière chaudes et filets sombres, pour que la dorure brille
+    // et dessine ses reliefs quand l'étiquette s'incline.
+    function studio() {
+      const salle = new THREE.Scene();
+      salle.background = new THREE.Color("#6a6052");
+      const bande = (w, h, x, y, z, couleur, force) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(couleur).multiplyScalar(force), side: THREE.DoubleSide }));
+        m.position.set(x, y, z);
+        m.lookAt(0, 0, 0);
+        salle.add(m);
+      };
+      bande(1.6, 7, -4, 0.5, 2, "#ffffff", 3.0);
+      bande(0.8, 7, 4, 0.5, 1, "#ffffff", 2.4);
+      bande(6, 2, 0, 5, 0, "#fff8ec", 2.2);
+      bande(4, 3, 2, 1.2, 5, "#fff3e0", 2.6);
+      bande(3, 2, -1.5, -0.4, 5, "#fff1dc", 1.8); // lumière de face : la dorure reste claire vue de face
+      bande(2.5, 4, 1.5, 0, -4, "#f3dfb0", 1.4);
+      bande(0.6, 7, -2.4, 0.5, 3.6, "#141310", 1);
+      bande(0.5, 7, 2.3, 0.5, 3.5, "#141310", 1);
+      bande(6, 0.6, 0, -2.6, 3, "#1a1814", 1);
+      return salle;
+    }
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(studio(), 0.04).texture;
+    pmrem.dispose();
+    const lumiere = new THREE.DirectionalLight("#fff6e8", 2.4);
+    lumiere.position.set(-0.3, 0.5, 1);
+    scene.add(lumiere);
+
+    function rectangleArrondi(w, h, r) {
+      const s = new THREE.Shape(), x0 = -w / 2, y0 = -h / 2;
+      s.moveTo(x0 + r, y0);
+      s.lineTo(x0 + w - r, y0); s.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r);
+      s.lineTo(x0 + w, y0 + h - r); s.quadraticCurveTo(x0 + w, y0 + h, x0 + w - r, y0 + h);
+      s.lineTo(x0 + r, y0 + h); s.quadraticCurveTo(x0, y0 + h, x0, y0 + h - r);
+      s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0);
+      const g = new THREE.ShapeGeometry(s, 12);
+      const pos = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - x0) / w, (pos.getY(i) - y0) / h);
+      return g;
+    }
+
+    // Grain du papier noir mat : un bruit très fin qui casse le reflet (rugosité) et donne un léger relief
+    function grainPapier() {
+      const n = 512, c = Object.assign(document.createElement("canvas"), { width: n, height: n });
+      const g = c.getContext("2d"), im = g.createImageData(n, n);
+      for (let i = 0; i < n * n; i++) {
+        const v = 200 + Math.random() * 55;
+        im.data.set([v, v, v, 255], i * 4);
+      }
+      g.putImageData(im, 0, 0);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(2, 3);
+      return t;
+    }
+
+    // Masque d'encre : le fichier d'impression (noir = encre) devient un masque où l'encre est blanche
+    async function masque(id) {
+      const img = await new THREE.ImageLoader().loadAsync(`masque-${id}.png`);
+      const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+      const g = c.getContext("2d");
+      g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, c.width, c.height), d = px.data;
+      for (let i = 0; i < d.length; i += 4) { const v = 255 - d[i]; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+      g.putImageData(px, 0, 0);
+      const t = new THREE.CanvasTexture(c);
+      t.anisotropy = 16;
+      return t;
+    }
+
+    // Ombre douce de l'étiquette sur la table
+    function ombre() {
+      const c = Object.assign(document.createElement("canvas"), { width: 256, height: 384 });
+      const g = c.getContext("2d");
+      g.filter = "blur(14px)";
+      g.fillStyle = "rgba(40,30,15,0.38)";
+      g.beginPath();
+      g.roundRect(48, 52, 160, 280, 16);
+      g.fill();
+      const t = new THREE.CanvasTexture(c);
+      return new THREE.Mesh(new THREE.PlaneGeometry(ET.w * 1.6, ET.h * 1.5), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+    }
+
+    const grain = grainPapier();
+    const papier = new THREE.MeshStandardMaterial({ color: "#121212", roughness: 0.92, roughnessMap: grain, bumpMap: grain, bumpScale: 0.15, metalness: 0 });
+    // le ruban doré du transfert thermique : un métal satiné, à peine en relief sur le papier
+    const doreMat = () => new THREE.MeshPhysicalMaterial({
+      color: OR_DU_SITE, metalness: 0.72, roughness: 0.32, clearcoat: 0.3, clearcoatRoughness: 0.2, envMapIntensity: 1.9,
+      transparent: true, polygonOffset: true, polygonOffsetFactor: -2,
+    });
+
+    const forme = rectangleArrondi(ET.w, ET.h, ET.r);
+    const etiquettes = PARFUMS.map((id, i) => {
+      const groupe = new THREE.Group();
+      groupe.position.x = (i - (PARFUMS.length - 1) / 2) * PAS;
+      const o = ombre();
+      o.position.set(0.0012, -0.0016, -0.0004);
+      const fond = new THREE.Mesh(forme, papier);
+      const encre = new THREE.Mesh(forme, doreMat());
+      encre.position.z = 0.00004;
+      encre.visible = false;
+      groupe.add(o, fond, encre);
+      scene.add(groupe);
+      masque(id).then((t) => {
+        encre.material.alphaMap = t;
+        encre.material.needsUpdate = true;
+        encre.visible = true;
+        if (etiquettes.every((e) => e.encre.visible)) document.querySelector(".attente")?.remove();
+      });
+      return { groupe, encre, phase: i * 0.7 };
+    });
+
+    const camera = new THREE.PerspectiveCamera(24, 1, 0.01, 10);
+    function taille() {
+      const { clientWidth: w, clientHeight: h } = zoneScene;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      const haut = ET.h * 1.28, large = PARFUMS.length * ET.w + (PARFUMS.length - 1) * (PAS - ET.w) + 0.024;
+      const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const dist = Math.max(haut / 2 / t, large / 2 / (t * camera.aspect));
+      camera.position.set(0, 0.003, dist);
+      camera.lookAt(0, 0.003, 0);
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(taille).observe(zoneScene);
+    taille();
+
+    // Inclinaison : suit la souris, sinon un lent balancement décalé d'une étiquette à l'autre
+    const cible = { x: 0, y: 0 };
+    let survol = false;
+    zoneScene.addEventListener("pointermove", (e) => {
+      const r = zoneScene.getBoundingClientRect();
+      cible.y = ((e.clientX - r.left) / r.width - 0.5) * 0.8;
+      cible.x = ((e.clientY - r.top) / r.height - 0.5) * 0.5;
+      survol = true;
+    });
+    zoneScene.addEventListener("pointerleave", () => { survol = false; });
+    const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const horloge = new THREE.Clock();
+    let temps = 0;
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(horloge.getDelta(), 0.05);
+      temps += dt;
+      for (const { groupe, phase } of etiquettes) {
+        const ty = survol ? cible.y : calme ? 0.15 : Math.sin(temps * 0.55 + phase) * 0.32;
+        const tx = survol ? cible.x : calme ? -0.06 : Math.sin(temps * 0.37 + phase) * 0.1;
+        groupe.rotation.y += (ty - groupe.rotation.y) * Math.min(1, dt * 5);
+        groupe.rotation.x += (tx - groupe.rotation.x) * Math.min(1, dt * 5);
+      }
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>

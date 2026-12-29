@@ -1,22 +1,24 @@
 // Le flacon Maison Éclipse en 3D, fabriqué en code d'après les photos des flacons :
 // verre rectangulaire épais aux angles arrondis, fond épais, col métallique, gros bouchon cylindrique.
-// L'étiquette de chaque référence (assets/parfums/<id>/etiquette.jpg) est posée sur la face avant.
+// L'étiquette de chaque référence (assets/parfums/<id>/etiquette.png, générée par etiquettes/exporter-site.ps1) est posée sur la face avant.
 //
 // Tailles en mètres (proportions mesurées sur les photos, contenance à confirmer) :
-// verre 54 x 94 x 34 mm, bouchon Ø 29 x 24 mm, col Ø 19,5 x 6,5 mm, étiquette 38,5 x 74,5 mm.
+// verre 54 x 94 x 34 mm, bouchon Ø 29 x 24 mm, col Ø 19,5 x 6,5 mm, étiquette 40 x 66,7 mm : agrandie pour la vitrine (la vraie fait 30 x 50 mm),
+// en gardant ses proportions et en restant sur la face plate du verre (54 mm moins les arrondis de 6,5 mm).
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { createShowcase } from "./showcase.js";
-import { PARFUMS, parfum, image } from "./parfums.js";
+import { PARFUMS, parfum, image, JUS_UNIQUE } from "./parfums.js";
 
 const V = { w: 0.054, h: 0.094, d: 0.034, r: 0.0065 }; // verre
 const COL = { r: 0.00975, h: 0.0065 };
 const BOUCHON = { r: 0.0146, h: 0.024 };
-const ETIQUETTE = { w: 0.0385, h: 0.0745, y: 0.046 };
+const ETIQUETTE = { w: 0.04, h: 0.04 * (50 / 30), y: 0.046 };
 const BLANC = new THREE.Color("#ffffff");
 const METAUX = {
   or: { color: "#cfae6e", roughness: 0.16 },
   argent: { color: "#d9dadb", roughness: 0.13 },
+  noir: { color: "#151515", roughness: 0.32 }, // bouchon noir laqué
 };
 
 // Un cylindre aux arêtes légèrement chanfreinées : elles accrochent la lumière comme sur le vrai bouchon.
@@ -26,8 +28,9 @@ function cylindre(r, h, chanfrein) {
   return new THREE.LatheGeometry(profil, 96);
 }
 
-// Surface de l'étiquette, lue dans l'image elle-même : les dorures (pixels clairs) deviennent du métal poli
-// en léger relief, le papier (pixels sombres) reste mat. Les dorures brillent quand le flacon tourne.
+// Surface de l'étiquette, lue dans l'image elle-même : le décor (tout ce qui n'a pas la couleur du fond)
+// devient du métal poli en léger relief, le papier reste mat. Le décor brille quand le flacon tourne.
+// La couleur du fond est prise dans le coin de l'image : ça marche aussi bien sur un fond sombre que sur un fond blanc.
 // Rouge = relief (bumpMap), vert = rugosité (roughnessMap), bleu = métal (metalnessMap).
 function surfaceEtiquette(im) {
   const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
@@ -36,11 +39,10 @@ function surfaceEtiquette(im) {
   g.drawImage(im, 0, 0, w, h);
   const px = g.getImageData(0, 0, w, h), d = px.data;
   const lisse = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+  const f0 = [d[0], d[1], d[2]]; // le fond, dans le coin (hors du cadre)
   for (let i = 0; i < d.length; i += 4) {
-    const r = d[i] / 255, v = d[i + 1] / 255, b = d[i + 2] / 255;
-    const l = 0.299 * r + 0.587 * v + 0.114 * b;
-    // une dorure est claire, ou chaude et assez claire (l'or sur le rouge de Ruby)
-    const m = Math.max(lisse(0.36, 0.6, l), lisse(0.28, 0.5, l) * lisse(0.08, 0.25, r - b) * lisse(0.0, 0.12, v - b * 0.9));
+    const ecart = Math.hypot(d[i] - f0[0], d[i + 1] - f0[1], d[i + 2] - f0[2]) / 441.7; // 0 = fond, 1 = écart maximal
+    const m = lisse(0.05, 0.16, ecart);
     d[i] = Math.round(m * 255);
     d[i + 1] = Math.round((0.82 - 0.6 * m) * 255);
     d[i + 2] = Math.round(m * 255);
@@ -215,7 +217,7 @@ export function createBottle(element, id) {
   const textures = new Map();
   const texture = (p) => {
     if (!textures.has(p.id)) {
-      textures.set(p.id, chargeur.loadAsync(image(p, "etiquette")).then((t) => {
+      textures.set(p.id, chargeur.loadAsync(image(p, "etiquette", "png")).then((t) => {
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = 8;
         return { image: t, surface: surfaceEtiquette(t.image) };
@@ -241,8 +243,9 @@ export function createBottle(element, id) {
     const metal = METAUX[p.couleurs.bouchon] ?? METAUX.or;
     mats.metal.color.set(metal.color);
     mats.metal.roughness = metal.roughness;
-    mats.jus.color.set(p.couleurs.jus).lerp(BLANC, 0.45); // la couleur compte deux fois (face avant et face arrière du liquide)
-    mats.jus.attenuationColor.set(p.couleurs.jus);
+    const jus = JUS_UNIQUE || p.couleurs.jus;
+    mats.jus.color.set(jus).lerp(BLANC, 0.45); // la couleur compte deux fois (face avant et face arrière du liquide)
+    mats.jus.attenuationColor.set(jus);
     element.querySelector("canvas")?.setAttribute("aria-label", nomPour(p) + ". Tournez-le avec les flèches du clavier.");
     vue.redraw();
   }

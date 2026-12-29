@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Atelier des étiquettes · Maison Éclipse</title>
+  <style>
+    :root { --fond: #0f1220; --texte: #efe6d2; --or: #c9a96e; --doux: #9a927f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.5 Georgia, "Times New Roman", serif; }
+    body.brut { background: #fff; }
+    body.brut canvas { display: block; }
+    main { max-width: 1180px; margin: 0 auto; padding: 40px 24px 64px; }
+    h1 { font-weight: 400; letter-spacing: .12em; text-transform: uppercase; font-size: 20px; color: var(--or); margin: 0 0 6px; }
+    .info { color: var(--doux); margin: 0 0 36px; max-width: 70ch; }
+    .variante { display: grid; grid-template-columns: 220px repeat(3, 1fr); gap: 24px; align-items: end; padding: 28px 0; border-top: 1px solid #ffffff1f; }
+    .variante h2 { font-weight: 400; font-size: 18px; margin: 0 0 6px; }
+    .variante p { margin: 0; color: var(--doux); font-size: 14px; }
+    figure { margin: 0; text-align: center; }
+    figure svg, figure canvas { display: block; margin: 0 auto; max-width: 100%; }
+    figure.flacon svg { height: 360px; width: auto; }
+    figure.fichier canvas { height: 300px; width: auto; image-rendering: pixelated; background: #fff; outline: 1px solid #ffffff33; }
+    figcaption { margin-top: 10px; font-size: 13px; color: var(--doux); }
+  </style>
+</head>
+<body>
+  <script src="marque.js"></script>
+  <script src="etiquettes.js"></script>
+  <script>
+    // Modes :
+    //  atelier.html                  : planche des étiquettes des 4 parfums (aperçus sur flacon + fichier d'impression)
+    //  atelier.html?imprimer=<id>    : l'image d'impression seule, 1:1 (capturée par exporter.ps1)
+    //  atelier.html?board=<id>       : planche statique d'un parfum, sans script, pour le canvas 21st
+    const q = new URLSearchParams(location.search);
+    const titre = (p) => p.nom || "Maison Éclipse";
+    const fichier = (p) => `maison-eclipse-${p.id}-${FORMAT.largeur}x${FORMAT.hauteur}.png`;
+
+    chargerPolice().then(() => {
+      if (q.has("board")) {
+        const p = parfum(q.get("board"));
+        document.title = titre(p);
+        document.head.querySelector("style").textContent = `
+          /* Planche d'un parfum : le flacon en or, le flacon en noir, puis le fichier exact envoyé à la Niimbot */
+          :root { --nuit: #0e1120; --creme: #efe6d2; --or: #cfae6c; --doux: #a39a86; --serif: "Crimson Text", Georgia, serif; }
+          html, body { margin: 0; }
+          body { width: 100vw; height: 100vh; box-sizing: border-box; padding: 56px 64px; background: radial-gradient(120% 90% at 30% 20%, #1b2037, var(--nuit)); color: var(--creme); font-family: var(--serif); display: grid; grid-template-rows: auto 1fr; gap: 32px; }
+          header { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+          h1 { margin: 0; font-weight: 400; font-size: 34px; letter-spacing: .04em; }
+          h1 span { color: var(--or); letter-spacing: .18em; text-transform: uppercase; font-size: 15px; margin-right: 14px; }
+          header p { margin: 0; color: var(--doux); font-size: 17px; max-width: 46ch; text-wrap: balance; }
+          .rang { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 40px; align-items: end; min-height: 0; }
+          figure { margin: 0; display: grid; justify-items: center; gap: 14px; min-width: 0; }
+          figure svg { height: 470px; width: auto; max-width: 100%; }
+          figure img { height: 400px; width: auto; image-rendering: pixelated; background: #fff; box-shadow: 0 0 0 1px #ffffff2e, 0 18px 40px #0008; }
+          figcaption { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--doux); text-align: center; }
+          figcaption b { display: block; font-weight: 400; letter-spacing: .02em; text-transform: none; color: var(--creme); font-size: 17px; }`;
+        const l = document.createElement("link");
+        l.rel = "stylesheet";
+        l.href = "https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&display=swap";
+        document.head.append(l);
+        document.body.innerHTML = `<header><h1><span>Étiquette ${FORMAT.largeur} × ${FORMAT.hauteur} mm</span>${titre(p)}</h1>
+          <p>${p.nom ? "Le nom du parfum se place entre la marque et « Extrait de parfum », sous le filet au losange." : "Le parfum porte le nom de la maison : l'étiquette garde la composition d'origine."}</p></header>
+          <div class="rang">
+            <figure data-key="or">${svgFlacon(p, "or")}<figcaption><b>Ruban or</b>sur étiquette transparente</figcaption></figure>
+            <figure data-key="noir">${svgFlacon(p, "noir")}<figcaption><b>Ruban noir</b>sur étiquette transparente</figcaption></figure>
+            <figure data-key="fichier"><img src="${fichier(p)}" width="${PX.l}" height="${PX.h}" alt="Fichier d'impression ${titre(p)}" /><figcaption><b>Fichier d'impression</b>${PX.l} × ${PX.h} px · ${DPI} dpi · ${FORMAT.largeur} × ${FORMAT.hauteur} mm</figcaption></figure>
+          </div>`;
+        document.querySelectorAll("script").forEach((s) => s.remove());
+      } else if (q.has("imprimer")) {
+        document.body.className = "brut";
+        rendreImpression(parfum(q.get("imprimer")), 1, true, q.get("style") || "cadre").then((c) => document.body.append(c));
+      } else if (q.has("masque")) {
+        // masque d'encre lissé, 4 fois plus fin que l'impression, pour le rendu 3D (rendu/)
+        document.body.className = "brut";
+        rendreImpression(parfum(q.get("masque")), 4, false, q.get("style") || "cadre").then((c) => document.body.append(c));
+      } else {
+        const main = document.createElement("main");
+        main.innerHTML = `<h1>Maison Éclipse · étiquettes Niimbot M3</h1>
+          <p class="info">Format ${FORMAT.largeur} × ${FORMAT.hauteur} mm, étiquette transparente, une seule couleur de ruban.
+          Le fichier d'impression est en noir et blanc pur à ${DPI} dpi (${PX.l} × ${PX.h} px) : l'imprimante pose le ruban sur le noir.</p>`;
+        for (const p of [parfum("maison-eclipse")]) { // l'étiquette unique, pour tous les flacons
+          const s = document.createElement("section");
+          s.className = "variante";
+          s.innerHTML = `<div><h2>${titre(p)}</h2><p>${fichier(p)}</p></div>
+            <figure class="flacon">${svgFlacon(p, "or")}<figcaption>Ruban or</figcaption></figure>
+            <figure class="flacon">${svgFlacon(p, "noir")}<figcaption>Ruban noir</figcaption></figure>
+            <figure class="fichier"><figcaption>Fichier d'impression (${PX.l} × ${PX.h} px)</figcaption></figure>`;
+          main.append(s);
+          rendreImpression(p).then((c) => s.querySelector(".fichier").prepend(c));
+        }
+        document.body.append(main);
+      }
+    });
+  </script>
+</body>
+</html>
