@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trouver l'éclipse qui vous correspond : Maison Éclipse</title>
+  <meta name="description" content="Trois questions pour trouver l'extrait Maison Éclipse qui vous ressemble : pour qui, l'ambiance qui vous attire et les notes que vous aimez." />
+  <link rel="icon" href="assets/marque/embleme.svg" type="image/svg+xml" />
+  <!-- Aperçu lors d'un partage (WhatsApp, Instagram, Facebook…). Au lancement, mettre l'adresse complète du site devant l'image (https://…/assets/marque/partage.jpg). -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Maison Éclipse" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:title" content="Trouver l'éclipse qui vous correspond : Maison Éclipse" />
+  <meta property="og:description" content="Trois questions pour trouver l'extrait Maison Éclipse qui vous ressemble : pour qui, l'ambiance qui vous attire et les notes que vous aimez." />
+  <meta property="og:image" content="assets/marque/partage.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Trois flacons Maison Éclipse sur un tissu sombre" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#f7f2e8" />
+  <script>
+    (() => {
+      const r = document.documentElement;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      r.classList.add("anim");
+      try { if (sessionStorage.getItem("me-transition") === "1") { r.classList.add("en-transition"); setTimeout(() => r.classList.remove("en-transition"), 4000); } } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+</head>
+<body class="page-quiz">
+  <a class="evitement" href="#quiz">Aller au questionnaire</a>
+  <div class="rideau-page" aria-hidden="true"><span></span></div>
+  <div class="curseur" aria-hidden="true"><span class="curseur-point"></span><span class="curseur-anneau"><span class="curseur-texte"></span></span></div>
+  <div class="clair">
+    <header class="entete">
+      <a class="marque" href="index.html" aria-label="Maison Éclipse, retour à l'accueil"><img class="marque-logo" src="assets/marque/embleme.svg" alt="" width="44" height="44" /></a>
+      <button class="menu-bouton" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+      <nav id="menu" aria-label="Navigation principale">
+        <a href="index.html#collection">Collection</a>
+        <a href="references.html">Références</a>
+        <a href="index.html#maison">La Maison</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+    </header>
+
+    <!-- Trois questions, puis les parfums qui correspondent le mieux (js/site.js, fonction quiz, d'après js/parfums.js) -->
+    <main id="quiz" class="quiz">
+      <nav class="fil" aria-label="Fil d'Ariane"><a href="index.html">Accueil</a><span aria-hidden="true">/</span><span aria-current="page">Trouver votre éclipse</span></nav>
+      <header class="quiz-haut">
+        <p class="surtitre">Trouver votre éclipse</p>
+        <h1>Trois questions, un extrait qui vous ressemble.</h1>
+      </header>
+      <div class="quiz-scene" aria-live="polite"><!-- rempli par js/site.js --></div>
+      <noscript><p class="quiz-sans-js">Le questionnaire a besoin de JavaScript. Vous pouvez aussi <a href="references.html">parcourir toutes nos références</a>.</p></noscript>
+    </main>
+
+    <footer class="pied pied-court">
+      <a class="pied-marque" href="index.html"><img src="assets/marque/logo-nuit.svg" alt="Maison Éclipse" width="900" height="1060" /></a>
+      <p class="pied-mention">© 2026 Maison Éclipse</p>
+    </footer>
+  </div>
+  <script type="module" src="js/site.js"></script>
+  <script type="module" src="js/motion.js"></script>
+</body>
+</html>

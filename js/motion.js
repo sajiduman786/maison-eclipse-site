@@ -340,6 +340,7 @@ function maison() {
     if (i < etapes.length - 1) tl.to(li, { opacity: 0.35, duration: 0.1 }, 0.29 + i * 0.17);
   });
   tl.from(".maison-texte-long", { autoAlpha: 0, y: 30, duration: 0.15 }, 0.72)
+    .from(".maison-appel", { autoAlpha: 0, y: 24, duration: 0.12, ease: "power2.out" }, 0.82)
     .to({}, { duration: 0.12 });
 }
 
@@ -352,14 +353,22 @@ function nuit(zone, oui) {
 
 // ---------- Pied de page ----------
 function pied() {
-  const geant = $(".pied-geant");
-  if (!geant) return;
-  const lettres = new SplitText(geant, { type: "chars", mask: "chars", charsClass: "pg-l" }).chars;
-  gsap.from(lettres, {
-    yPercent: 105, duration: 1.3, stagger: 0.04, ease: "power4.out",
-    scrollTrigger: { trigger: ".pied", start: "top 75%" },
-  });
+  if (!$(".pied")) return;
   ScrollTrigger.create({ trigger: ".pied", start: `top ${HAUT_ENTETE}px`, end: "bottom top", onToggle: (s) => nuit("pied", s.isActive) });
+  // le coffret découverte est sur la nuit
+  const coffret = $("#coffret");
+  if (coffret) ScrollTrigger.create({ trigger: coffret, start: `top ${HAUT_ENTETE}px`, end: "bottom top", onToggle: (s) => nuit("coffret", s.isActive) });
+  // les questions fréquentes sont sur la nuit, elles aussi ; ouvrir une réponse change la hauteur de la page
+  const faq = $("#questions");
+  if (faq) {
+    ScrollTrigger.create({ trigger: faq, start: `top ${HAUT_ENTETE}px`, end: "bottom top", onToggle: (s) => nuit("faq", s.isActive) });
+    for (const d of $$("details", faq)) d.addEventListener("toggle", () => setTimeout(() => ScrollTrigger.refresh(), 550));
+    // l'emblème apparaît en douceur, et reste droit
+    const embleme = $(".faq-embleme", faq);
+    if (embleme && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.from(embleme, { autoAlpha: 0, scale: 0.85, duration: 1.6, ease: "power3.out", scrollTrigger: { trigger: faq, start: "top 70%" } });
+    }
+  }
 }
 
 // ---------- Fiche parfum ----------
@@ -390,7 +399,7 @@ function referencesPage() {
   const tl = gsap.timeline({ delay: 0.15 });
   if (h1) tl.from(new SplitText(h1, { type: "chars", mask: "chars" }).chars, { yPercent: 110, duration: 1.1, stagger: 0.025, ease: "power4.out" }, 0);
   tl.from($$(".fil, .toutes-haut > :not(h1)", page), { y: 30, autoAlpha: 0, duration: 1, stagger: 0.08, ease: "power3.out" }, 0.25)
-    .from($$(".familles a", page), { y: 16, autoAlpha: 0, duration: 0.8, stagger: 0.05, ease: "power3.out" }, 0.5);
+    .from($$(".filtres .filtre", page), { y: 16, autoAlpha: 0, duration: 0.8, stagger: 0.08, ease: "power3.out" }, 0.5);
 
   for (const famille of $$(".famille", page)) {
     gsap.from($$(".famille-tete > *", famille), {

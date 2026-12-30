@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Carte olfactive</title>
+<!-- Carte olfactive d'une référence (900 x 1284), même mise en page que santal-de-paris/notes.jpg :
+     cadre à ornements, soleil-lune, nom, puis notes de tête, de cœur et de fond en médaillons, cartouche de la maison.
+     Les ingrédients sont des gravures au trait (gravures.js), dans les couleurs de l'étiquette (js/parfums.js).
+     Utilisation : carte.html?ref=<id> ; exportée en assets/parfums/<id>/notes.jpg par exporter-cartes.ps1. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&display=block" rel="stylesheet" />
+<style>
+  html, body { margin: 0; width: 900px; height: 1284px; overflow: hidden; }
+  body { font-family: "Cinzel", serif; }
+  .carte {
+
+    position: relative; width: 900px; height: 1284px; box-sizing: border-box; overflow: hidden;
+    background: radial-gradient(ellipse 80% 60% at 50% 38%, var(--fond-clair), var(--fond) 60%, var(--fond-sombre));
+    color: var(--encre);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .carte > * { flex-shrink: 0; }
+  .grain { position: absolute; inset: 0; opacity: var(--grain); mix-blend-mode: overlay; pointer-events: none; }
+  .cadre { position: absolute; inset: 0; pointer-events: none; }
+  .embleme {
+    width: 104px; height: 104px; margin-top: 50px; background: var(--encre);
+    -webkit-mask: url(../assets/marque/embleme.svg) center / contain no-repeat; mask: url(../assets/marque/embleme.svg) center / contain no-repeat;
+  }
+  h1 { margin: 20px 0 0; font-weight: 600; font-size: 62px; line-height: 1; letter-spacing: 0.05em; white-space: nowrap; }
+  .type { display: flex; align-items: center; gap: 18px; margin-top: 18px; font-size: 19px; font-weight: 500; letter-spacing: 0.14em; }
+  .type::before, .type::after { content: ""; width: 92px; height: 1.4px; background: currentColor; opacity: 0.8; }
+  .etage { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .etage h2 { display: flex; align-items: center; gap: 26px; width: 680px; margin: 0; font-weight: 500; font-size: 26px; letter-spacing: 0.12em; white-space: nowrap; text-transform: uppercase; }
+  .etage h2::before, .etage h2::after { content: ""; flex: 1; height: 1.4px; background: currentColor; opacity: 0.75; }
+  .rangee { display: flex; justify-content: center; gap: 26px; margin-top: 18px; }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; width: 206px; }
+  .medaillon { position: relative; width: 150px; height: 150px; border-radius: 50%;
+    background: radial-gradient(circle at 42% 36%, var(--creux-clair), var(--creux) 70%);
+    box-shadow: 0 0 0 2px var(--encre), 0 0 0 7px var(--fond), 0 0 0 8px color-mix(in srgb, var(--encre) 55%, transparent), 0 10px 26px rgba(0,0,0,var(--ombre)); }
+  .medaillon svg { position: absolute; inset: 7%; width: 86%; height: 86%; overflow: visible; }
+  figcaption { margin-top: 16px; font-size: 18px; white-space: nowrap; font-weight: 500; letter-spacing: 0.08em; text-align: center; line-height: 1.15; text-transform: uppercase; }
+  .cartouche { position: relative; margin-top: auto; margin-bottom: 70px; padding: 17px 70px; font-size: 25px; font-weight: 500; letter-spacing: 0.24em;
+    border: 1.4px solid var(--encre); outline: 1px solid color-mix(in srgb, var(--encre) 60%, transparent); outline-offset: 6px; }
+</style>
+</head>
+<body>
+<div class="carte" id="carte"></div>
+<script type="module">
+  import { parfum } from "../js/parfums.js";
+  import { gravure } from "./gravures.js";
+
+  const ref = new URLSearchParams(location.search).get("ref") || "vanilla-powder";
+  const p = parfum(ref);
+  const carte = document.getElementById("carte");
+
+  // Couleurs : l'encre de l'étiquette, sur son fond assombri (les fonds clairs restent clairs, en ivoire)
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const hex = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+  const mix = (a, b, t) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * t));
+  const lum = (h) => { const [r, g, b] = rgb(h); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+  const { etiquette, filet } = p.couleurs;
+  const clair = lum(etiquette) > 0.6;
+  const fond = clair ? mix(etiquette, "#f4efe4", 0.35) : mix(etiquette, "#0b0a08", 0.42);
+  const v = {
+    "--encre": filet,
+    "--fond": fond,
+    "--fond-clair": clair ? mix(fond, "#ffffff", 0.5) : mix(fond, filet, 0.1),
+    "--fond-sombre": clair ? mix(fond, "#8a8070", 0.22) : mix(fond, "#000000", 0.55),
+    "--creux": clair ? mix(fond, "#d9d0c0", 0.5) : mix(fond, "#000000", 0.5),
+    "--creux-clair": clair ? "#ffffff" : mix(fond, filet, 0.14),
+    "--ombre": clair ? 0.14 : 0.45,
+    "--grain": clair ? 0.35 : 0.5,
+  };
+  Object.entries(v).forEach(([k, x]) => carte.style.setProperty(k, x));
+
+  // Cadre : double filet, et un ornement à volutes dans chaque coin
+  const coin = `<g fill="none" stroke="currentColor" stroke-linecap="round">
+    <path d="M0 74 V22 Q0 0 22 0 H74" stroke-width="1.6"/>
+    <path d="M14 66 C14 36 22 22 36 16 C48 11 58 18 54 28 C51 36 40 36 40 28" stroke-width="1.3"/>
+    <path d="M66 14 C36 14 22 22 16 36 C11 48 18 58 28 54 C36 51 36 40 28 40" stroke-width="1.3"/>
+    <path d="M30 30 L42 42" stroke-width="1"/></g>
+    <path d="M48 48 l6 -6 l6 6 l-6 6z" fill="currentColor"/>`;
+  const W = 900, H = 1284, m = 26, m2 = 36;
+  carte.insertAdjacentHTML("beforeend", `
+    <svg class="grain" width="${W}" height="${H}"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
+    <svg class="cadre" width="${W}" height="${H}" fill="none" stroke="currentColor">
+      <rect x="${m}" y="${m}" width="${W - 2 * m}" height="${H - 2 * m}" stroke-width="1.6"/>
+      <rect x="${m2}" y="${m2}" width="${W - 2 * m2}" height="${H - 2 * m2}" stroke-width="0.9" opacity="0.7"/>
+      ${[[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]].map(([x, y, sx, sy]) =>
+        `<g transform="translate(${x + sx * 44} ${y + sy * 44}) scale(${sx * 1.25} ${sy * 1.25})">${coin}</g>`).join("")}
+      <path d="M${W / 2} ${H - m - 12} l7 12 l-7 12 l-7 -12z" fill="currentColor" stroke="none"/>
+    </svg>`);
+
+  const rangee = (notes) => notes.map((n) => `<figure><div class="medaillon"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${gravure(n)}</svg></div><figcaption>${n}</figcaption></figure>`).join("");
+  const etage = (titre, notes, haut) => `<section class="etage" style="margin-top:${haut}px"><h2>${titre}</h2><div class="rangee">${rangee(notes)}</div></section>`;
+
+  carte.insertAdjacentHTML("beforeend", `
+    <div class="embleme"></div>
+    <h1>${p.nom.toUpperCase()}</h1>
+    <div class="type">${p.type.toUpperCase()}</div>
+    ${etage("Notes de tête", p.notes.tete, 40)}
+    ${etage("Notes de cœur", p.notes.coeur, 30)}
+    ${etage("Notes de fond", p.notes.fond, 30)}
+    <div class="cartouche">MAISON ÉCLIPSE</div>`);
+  document.title = `Carte olfactive : ${p.nom}`;
+
+  await document.fonts.ready;
+  const h1 = carte.querySelector("h1");
+  if (h1.scrollWidth > 720) h1.style.fontSize = `${66 * 720 / h1.scrollWidth}px`; // les noms longs (Kryptonite Absolu)
+  document.title = "pret";
+</script>
+</body>
+</html>

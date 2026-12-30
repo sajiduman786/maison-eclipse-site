@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Toutes nos références : Maison Éclipse</title>
   <meta name="description" content="Toutes les références Maison Éclipse, rangées par famille olfactive : gourmands, ambrés et épicés, boisés, floraux et fruités." />
+  <link rel="icon" href="assets/marque/embleme.svg" type="image/svg+xml" />
+  <!-- Aperçu lors d'un partage (WhatsApp, Instagram, Facebook…). Au lancement, mettre l'adresse complète du site devant l'image (https://…/assets/marque/partage.jpg). -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Maison Éclipse" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:title" content="Toutes nos références : Maison Éclipse" />
+  <meta property="og:description" content="Toutes les références Maison Éclipse, rangées par famille olfactive : gourmands, ambrés et épicés, boisés, floraux et fruités." />
+  <meta property="og:image" content="assets/marque/partage.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Trois flacons Maison Éclipse sur un tissu sombre" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#f7f2e8" />
   <script>
     (() => {
@@ -38,7 +50,7 @@
   <div class="curseur" aria-hidden="true"><span class="curseur-point"></span><span class="curseur-anneau"><span class="curseur-texte"></span></span></div>
   <div class="clair">
     <header class="entete">
-      <a class="marque" href="index.html#accueil" aria-label="Maison Éclipse, accueil">Maison <span>Éclipse</span></a>
+      <a class="marque" href="index.html" aria-label="Maison Éclipse, retour à l'accueil"><img class="marque-logo" src="assets/marque/embleme.svg" alt="" width="44" height="44" /></a>
       <button class="menu-bouton" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
       <nav id="menu" aria-label="Navigation principale">
         <a href="index.html#collection">Collection</a>
@@ -54,14 +66,25 @@
       <header class="toutes-haut">
         <p class="surtitre">Nos références</p>
         <h1><span class="toutes-nombre">Quatorze</span> extraits, un même flacon.</h1>
-        <p class="toutes-sous">Rangés par famille olfactive : choisissez une famille, ou parcourez-les toutes.</p>
-        <nav class="familles" aria-label="Familles olfactives"></nav>
+        <p class="toutes-sous">Choisissez une famille, une note que vous aimez, ou parcourez-les toutes.</p>
       </header>
+      <!-- Filtres : famille olfactive, note recherchée, pour qui (rempli par js/site.js). L'adresse garde le choix (?famille=…&pour=…&note=…&note=…). -->
+      <form class="filtres" aria-label="Trouver un parfum" onsubmit="return false">
+        <fieldset class="filtre filtre-famille"><legend>Famille olfactive</legend><div class="pastilles"></div></fieldset>
+        <fieldset class="filtre filtre-pour"><legend>Pour qui</legend><div class="pastilles"></div></fieldset>
+        <fieldset class="filtre filtre-inspiration" hidden><legend>Inspiration</legend><div class="pastilles"></div></fieldset>
+        <fieldset class="filtre filtre-notes">
+          <legend>Notes recherchées <span class="filtre-aide">plusieurs choix possibles</span></legend>
+          <div class="pastilles pastilles-notes"></div>
+          <button type="button" class="notes-plus" aria-expanded="false">Voir toutes les notes</button>
+        </fieldset>
+      </form>
+      <p class="filtres-resultat" role="status" aria-live="polite"></p>
       <div class="toutes-liste"></div>
     </main>
 
     <footer class="pied pied-court">
-      <div class="pied-marque">Maison <span>Éclipse</span></div>
+      <a class="pied-marque" href="index.html"><img src="assets/marque/logo-nuit.svg" alt="Maison Éclipse" width="900" height="1060" /></a>
       <p class="pied-mention">© 2026 Maison Éclipse</p>
     </footer>
   </div>

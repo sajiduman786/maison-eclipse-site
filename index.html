@@ -4,7 +4,19 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Maison Éclipse : extraits de parfum</title>
-  <meta name="description" content="Maison Éclipse, extraits de parfum : Blanche Bête, Santal de Paris, Ruby by Kajal et Maison Éclipse." />
+  <meta name="description" content="Maison Éclipse, extraits de parfum nés de l'instant où la lumière s'efface : quatorze références gourmandes, ambrées, boisées et florales, dans un flacon au verre épais." />
+  <link rel="icon" href="assets/marque/embleme.svg" type="image/svg+xml" />
+  <!-- Aperçu lors d'un partage (WhatsApp, Instagram, Facebook…). Au lancement, mettre l'adresse complète du site devant l'image (https://…/assets/marque/partage.jpg). -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Maison Éclipse" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:title" content="Maison Éclipse : extraits de parfum" />
+  <meta property="og:description" content="Maison Éclipse, extraits de parfum nés de l'instant où la lumière s'efface : quatorze références gourmandes, ambrées, boisées et florales, dans un flacon au verre épais." />
+  <meta property="og:image" content="assets/marque/partage.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Trois flacons Maison Éclipse sur un tissu sombre" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#000000" />
   <!-- Les animations GSAP sont actives : le rideau d'ouverture est montré (retiré au plus tard après 9 s, quoi qu'il arrive) -->
   <script>
@@ -58,7 +70,7 @@
 
   <!-- En-tête : caché pendant l'éclipse, il apparaît quand le site s'illumine -->
   <header class="entete est-cache">
-    <a class="marque" href="#accueil" aria-label="Maison Éclipse, accueil">Maison <span>Éclipse</span></a>
+    <a class="marque" href="#intro" aria-label="Maison Éclipse, retour à l'accueil"><img class="marque-logo" src="assets/marque/embleme.svg" alt="" width="44" height="44" /></a>
     <button class="menu-bouton" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
     <nav id="menu" aria-label="Navigation principale">
       <a href="#collection">Collection</a>
@@ -128,25 +140,6 @@
       </div>
     </section>
 
-    <!-- 4. Nos références : une galerie qui défile à l'horizontale -->
-    <section id="references" class="galerie-h" aria-labelledby="references-titre">
-      <div class="gh-piste">
-        <div class="gh-intro">
-          <p class="surtitre">Nos références</p>
-          <h2 id="references-titre" class="titre-revele"><span class="references-nombre">Quatre</span> extraits, un même flacon.</h2>
-          <p class="gh-sous">Chacun porte son étiquette et sa nuit.</p>
-        </div>
-        <ul class="gh-liste"></ul>
-        <!-- Les autres références : page complète, rangée par famille olfactive -->
-        <a class="gh-plus" href="references.html" data-curseur="Voir">
-          <span class="gh-plus-rond" aria-hidden="true"><span>+</span></span>
-          <span class="gh-plus-texte">Voir plus</span>
-          <span class="gh-plus-sous">Toutes nos références, <span class="references-total">quatorze</span> extraits rangés par famille olfactive</span>
-        </a>
-      </div>
-      <div class="gh-barre" aria-hidden="true"><span></span></div>
-    </section>
-
     <!-- Bandeau des noms, qui accélère avec le défilement -->
     <div class="bandeau" aria-hidden="true">
       <div class="bandeau-rail"></div>
@@ -170,21 +163,104 @@
             <li><span>III</span>Tout devient plus intense.</li>
           </ol>
           <p class="maison-texte-long">Une éclipse ne dure que quelques minutes. Maison Éclipse compose ses parfums autour de cet instant : des extraits concentrés, pensés pour la peau, présentés dans un verre épais et un bouchon de métal.</p>
+          <a class="bouton bouton-nuit magnetique maison-appel" href="trouver.html" data-curseur="Trouver">Trouver l'éclipse qui vous correspond</a>
         </div>
       </div>
     </section>
 
-    <footer class="pied" id="contact">
-      <p class="pied-geant" aria-hidden="true">Maison Éclipse</p>
-      <div class="pied-marque">Maison <span>Éclipse</span></div>
+    <!-- 6. Le coffret découverte et la lettre de la Maison (formulaire à relier à Shopify au lancement : js/site.js, fonction lettre) -->
+    <section class="coffret" id="coffret" aria-labelledby="coffret-titre">
+      <div class="coffret-dedans">
+        <div class="coffret-visuel" aria-hidden="true">
+          <img src="assets/parfums/santal-de-paris/flacon.jpg" alt="" width="700" height="1000" loading="lazy" decoding="async" />
+          <img src="assets/parfums/grand-soir/flacon.jpg" alt="" width="700" height="1000" loading="lazy" decoding="async" />
+          <img src="assets/parfums/vanilla-powder/flacon.jpg" alt="" width="700" height="1000" loading="lazy" decoding="async" />
+        </div>
+        <div class="coffret-texte">
+          <p class="surtitre revele">Le coffret découverte</p>
+          <h2 id="coffret-titre" class="titre-revele">Sentir avant de choisir.</h2>
+          <p class="coffret-phrase revele">Plusieurs extraits en petit format, à porter quelques jours chacun pour trouver celui qui vous ressemble, avant d'adopter le grand flacon.</p>
+          <p class="coffret-bientot revele">Bientôt disponible : contenu et prix dévoilés au lancement.</p>
+          <form class="lettre revele" novalidate>
+            <label for="lettre-email">Recevoir l'annonce du lancement</label>
+            <div class="lettre-champ">
+              <input id="lettre-email" type="email" name="email" autocomplete="email" placeholder="Votre adresse e-mail" required />
+              <button class="bouton bouton-nuit" type="submit">M'inscrire</button>
+            </div>
+            <p class="lettre-note">Une lettre de temps en temps, sur nos nouveautés. Désinscription en un clic.</p>
+            <p class="lettre-message" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Questions fréquentes : accordéon natif (details), une seule réponse ouverte à la fois -->
+    <section class="faq" id="questions" aria-labelledby="faq-titre">
+      <div class="faq-dedans">
+        <div class="faq-tete">
+          <p class="surtitre revele">Vos questions</p>
+          <h2 id="faq-titre" class="titre-revele">Tout savoir sur nos extraits.</h2>
+          <p class="faq-intro revele">Une autre question ? <a href="#contact">Écrivez-nous</a>, nous vous répondons personnellement.</p>
+          <img class="faq-embleme" src="assets/marque/embleme-nuit.svg" alt="" width="700" height="700" />
+        </div>
+        <div class="faq-liste">
+          <details class="revele" name="faq">
+            <summary>Qui est Maison Éclipse ?</summary>
+            <div class="faq-reponse">
+              <p>Maison Éclipse est une maison de parfums née autour d'un instant rare : celui où la lumière s'efface et où tout devient plus intense. Nous proposons une sélection volontairement courte d'extraits de parfum, chacun présenté dans un flacon au verre épais et au bouchon de métal.</p>
+            </div>
+          </details>
+          <details class="revele" name="faq">
+            <summary>Qu'est-ce qu'un parfum d'inspiration ?</summary>
+            <div class="faq-reponse">
+              <p>Certaines de nos créations s'inspirent de l'univers d'un grand parfum : la même famille olfactive, les mêmes grandes lignes. Ce ne sont ni des copies ni des contrefaçons : chaque extrait porte son propre nom et se présente dans le flacon de la Maison.</p>
+            </div>
+          </details>
+          <details class="revele" name="faq">
+            <summary>Sentent-ils comme les parfums dont ils s'inspirent ?</summary>
+            <div class="faq-reponse">
+              <p>Ils en partagent l'esprit et les notes principales, sans en être une reproduction à l'identique. La composition, la concentration et votre peau font évoluer chaque sillage à sa manière. Pour trouver celui qui vous ressemble, parcourez les notes de tête, de cœur et de fond de chaque référence.</p>
+            </div>
+          </details>
+          <details class="revele" name="faq">
+            <summary>Combien de temps tiennent nos parfums ?</summary>
+            <div class="faq-reponse">
+              <p>Nos parfums sont des extraits, la forme la plus concentrée qui existe : ils tiennent donc longtemps sur la peau, et plus encore sur les vêtements. La tenue varie selon la peau, la saison et les notes : les accords boisés, ambrés et gourmands durent en général plus longtemps que les notes fraîches.</p>
+            </div>
+          </details>
+          <details class="revele" name="faq">
+            <summary>Quelle est la concentration de nos parfums ?</summary>
+            <div class="faq-reponse">
+              <p>Toutes nos références sont des extraits de parfum. En parfumerie, un extrait contient généralement entre 20 et 40 % d'essences, contre environ 15 à 20 % pour une eau de parfum et 5 à 15 % pour une eau de toilette. C'est ce qui lui donne plus de profondeur et de tenue.</p>
+            </div>
+          </details>
+          <details class="revele" name="faq">
+            <summary>Comment veillons-nous à la qualité ?</summary>
+            <div class="faq-reponse">
+              <p>Nous avons fait des choix simples : la concentration la plus élevée, un flacon en verre épais fermé par un bouchon de métal, et une collection courte de quatorze références, pour soigner chacune d'elles plutôt que d'en multiplier le nombre.</p>
+            </div>
+          </details>
+          <details class="revele" name="faq">
+            <summary>Comment choisir mon parfum ?</summary>
+            <div class="faq-reponse">
+              <p>Sur la page <a href="references.html">Nos références</a>, filtrez par famille olfactive, par notes que vous aimez (vous pouvez en cumuler plusieurs), pour elle, pour lui ou mixte, ou par inspiration. Chaque fiche détaille ensuite les notes de tête, de cœur et de fond.</p>
+            </div>
+          </details>
+          <details class="revele" name="faq">
+            <summary>Comment bien porter un extrait ?</summary>
+            <div class="faq-reponse">
+              <p>Un extrait est puissant : deux ou trois vaporisations suffisent. Appliquez-le sur les points chauds (poignets, cou, creux des coudes) sans frotter, pour ne pas briser les notes de tête. Une touche sur les vêtements prolonge encore le sillage.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pied pied-court" id="contact">
       <div class="pied-bloc">
         <h2>Contact</h2>
         <p>Pour une commande ou une question, écrivez-nous.</p>
         <p class="a-venir">Adresse e-mail et réseaux à ajouter</p>
-      </div>
-      <div class="pied-bloc">
-        <h2>Références</h2>
-        <ul class="pied-references"><!-- rempli depuis js/parfums.js --></ul>
       </div>
       <p class="pied-mention">© 2026 Maison Éclipse <a class="pied-haut" href="#intro">Revenir à l'éclipse ↑</a></p>
     </footer>
