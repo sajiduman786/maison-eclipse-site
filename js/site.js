@@ -1,6 +1,6 @@
-// Tout ce qui n'est pas en 3D : l'en-tête, la collection de l'accueil et la fiche produit.
+// Tout ce qui n'est pas en 3D : l'en-tête, la collection de l'accueil, la fiche produit et la page de toutes les références.
 // Les textes viennent de js/parfums.js.
-import { PARFUMS, parfum, image, lien } from "./parfums.js";
+import { PARFUMS, ACCUEIL, CATEGORIES, categorie, parfum, image, lien } from "./parfums.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const NIVEAUX = [["tete", "Notes de tête"], ["coeur", "Notes de cœur"], ["fond", "Notes de fond"]];
@@ -123,14 +123,18 @@ function accueil() {
   const accroche = zone.querySelector(".flacon-accroche"), notes = zone.querySelector(".flacon-notes");
   const voir = zone.querySelector(".flacon-voir"), choix = zone.querySelector(".choix");
   const actuel = zone.querySelector(".cn-actuel");
-  zone.querySelector(".cn-total").textContent = num(PARFUMS.length - 1);
+  zone.querySelector(".cn-total").textContent = num(ACCUEIL.length - 1);
   const compte = document.querySelector(".ic-bd");
-  if (compte) compte.textContent = `${romain(PARFUMS.length)} références`;
+  if (compte) compte.textContent = `${romain(PARFUMS.length)} références`; // toute la Maison, pas seulement l'accueil
 
-  choix.innerHTML = PARFUMS.map((p) =>
+  choix.innerHTML = ACCUEIL.map((p) =>
     `<button type="button" data-id="${p.id}" style="--etiquette:${p.couleurs.etiquette};--dorure:${p.couleurs.filet}" aria-pressed="false">
       <span class="pastille" aria-hidden="true"></span><span>${esc(p.nom)}</span>
-    </button>`).join("");
+    </button>`).join("")
+    // une case de plus : les autres références, sur la page complète
+    + (PARFUMS.length > ACCUEIL.length
+      ? `<a class="choix-plus" href="references.html"><span class="choix-plus-rond" aria-hidden="true">+</span><span>Voir les ${PARFUMS.length - ACCUEIL.length} autres</span></a>`
+      : "");
 
   const remplir = (p) => {
     titre.textContent = p.nom;
@@ -143,23 +147,23 @@ function accueil() {
   // Un changement interrompu (défilement rapide, redimensionnement) ne doit jamais laisser un texte périmé :
   // on remplit toujours avec la référence la plus récente, et une vérification finale remet tout d'aplomb.
   const bloc = [titre, type, accroche, notes];
-  const derniere = () => PARFUMS[collection.index];
+  const derniere = () => ACCUEIL[collection.index];
   let garde = 0;
   const verifier = () => {
     if (titre.textContent !== derniere().nom) remplir(derniere());
     window.gsap?.set(bloc, { clearProps: "opacity,visibility,transform,filter" });
   };
   function afficher(i) {
-    if (i === collection.index || !PARFUMS[i]) return;
+    if (i === collection.index || !ACCUEIL[i]) return;
     const premier = collection.index < 0;
     collection.index = i;
-    const p = PARFUMS[i];
+    const p = ACCUEIL[i];
     voir.href = lien(p);
     voir.querySelector("span").textContent = p.nom;
     actuel.textContent = num(i);
     zone.style.setProperty("--etiquette", p.couleurs.etiquette);
     zone.style.setProperty("--dorure", p.couleurs.filet);
-    for (const b of choix.children) b.setAttribute("aria-pressed", String(b.dataset.id === p.id));
+    for (const b of choix.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.id === p.id));
     collection.bouteille?.show(p.id);
 
     const gsap = window.gsap;
@@ -181,18 +185,18 @@ function accueil() {
   choix.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    const i = PARFUMS.findIndex((p) => p.id === b.dataset.id);
+    const i = ACCUEIL.findIndex((p) => p.id === b.dataset.id);
     collection.surChoix ? collection.surChoix(i) : afficher(i);
   });
   afficher(0);
-  flacon3d(vue, PARFUMS[0].id).then((b) => {
+  flacon3d(vue, ACCUEIL[0].id).then((b) => {
     collection.bouteille = b;
-    if (b && collection.index > 0) b.show(PARFUMS[collection.index].id);
-    b?.precharger();
+    if (b && collection.index > 0) b.show(ACCUEIL[collection.index].id);
+    b?.precharger(ACCUEIL);
   });
 
   // Galerie horizontale des références
-  document.querySelector(".gh-liste").innerHTML = PARFUMS.map((p, i) => `<li class="gh-carte">
+  document.querySelector(".gh-liste").innerHTML = ACCUEIL.map((p, i) => `<li class="gh-carte">
     <a href="${lien(p)}" data-curseur="Voir">
       <span class="gh-num" aria-hidden="true">${num(i)}</span>
       <span class="gh-photo"${fondVisuel(p)}>${visuel(p)}</span>
@@ -206,14 +210,17 @@ function accueil() {
   </li>`).join("");
 
   // Bandeau des noms : deux fois la même suite, pour qu'elle boucle sans couture
-  const suite = `<span class="bandeau-suite">${PARFUMS.map((p) => `<span>${esc(p.nom)}</span><span class="bd-sep"></span>`).join("")}</span>`;
+  const suite = `<span class="bandeau-suite">${ACCUEIL.map((p) => `<span>${esc(p.nom)}</span><span class="bd-sep"></span>`).join("")}</span>`;
   document.querySelector(".bandeau-rail").innerHTML = suite + suite;
 
-  // Titre de la galerie et liste du pied de page : suivent le nombre de références
+  // Titre de la galerie et liste du pied de page : les références de l'accueil, puis le lien vers toutes
   const nombre = document.querySelector(".references-nombre");
-  if (nombre) nombre.textContent = enLettres(PARFUMS.length);
+  if (nombre) nombre.textContent = enLettres(ACCUEIL.length);
+  const total = document.querySelector(".references-total");
+  if (total) total.textContent = enLettres(PARFUMS.length).toLowerCase();
   const pied = document.querySelector(".pied-references");
-  if (pied) pied.innerHTML = PARFUMS.map((p) => `<li><a href="${lien(p)}">${esc(p.nom)}</a></li>`).join("");
+  if (pied) pied.innerHTML = ACCUEIL.map((p) => `<li><a href="${lien(p)}">${esc(p.nom)}</a></li>`).join("")
+    + `<li class="pied-tout"><a href="references.html">Toutes nos références →</a></li>`;
 }
 
 // ---------- Fiche produit (parfum.html?ref=...) ----------
@@ -224,7 +231,7 @@ function fiche() {
   const p = parfum(id);
   if (!p) {
     racine.innerHTML = `<div class="fiche-absente"><p class="surtitre">Référence introuvable</p>
-      <h1>Ce parfum n'existe pas, ou plus.</h1><a class="bouton" href="index.html#references">Voir nos références</a></div>`;
+      <h1>Ce parfum n'existe pas, ou plus.</h1><a class="bouton" href="references.html">Voir nos références</a></div>`;
     document.title = "Référence introuvable : Maison Éclipse";
     return;
   }
@@ -232,11 +239,15 @@ function fiche() {
   document.querySelector('meta[name="description"]')?.setAttribute("content", `${p.nom}, ${p.type.toLowerCase()} Maison Éclipse.${p.accroche ? " " + p.accroche : ""}`);
   const aVenir = (v) => (v ? esc(v) : `<span class="a-venir">À venir</span>`);
   const i = PARFUMS.indexOf(p), avant = PARFUMS[(i - 1 + PARFUMS.length) % PARFUMS.length], apres = PARFUMS[(i + 1) % PARFUMS.length];
+  // Famille olfactive : celle écrite sur la fiche, sinon la catégorie de la page des références
+  const fam = categorie(p), connue = fam && fam.id !== "a-venir";
+  const memeFamille = PARFUMS.filter((x) => x !== p && x.categorie === p.categorie);
+  const voisines = memeFamille.length ? memeFamille : PARFUMS.filter((x) => x !== p).slice(0, 3);
 
   racine.style.setProperty("--etiquette", p.couleurs.etiquette);
   racine.style.setProperty("--dorure", p.couleurs.filet);
   racine.innerHTML = `
-    <nav class="fil" aria-label="Fil d'Ariane"><a href="index.html#references">Nos références</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.nom)}</span></nav>
+    <nav class="fil" aria-label="Fil d'Ariane"><a href="references.html">Nos références</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.nom)}</span></nav>
     <div class="fiche-haut">
       <div class="flacon-vue" id="fiche-vue" data-curseur="Tourner">
         <div class="flacon-poster" aria-hidden="true"><span class="p-cap"></span><span class="p-col"></span><span class="p-body"><span class="p-etiquette"></span></span></div>
@@ -247,7 +258,7 @@ function fiche() {
         ${p.accroche ? `<p class="fiche-accroche">${esc(p.accroche)}</p>` : ""}
         <p class="fiche-description">${p.description ? esc(p.description) : `La fiche de ${esc(p.nom)} sera bientôt complétée : notes, histoire et contenance.`}</p>
         <dl class="fiche-infos">
-          <div><dt>Famille</dt><dd>${aVenir(p.famille)}</dd></div>
+          <div><dt>Famille</dt><dd>${aVenir(p.famille ?? (connue ? fam.nom : null))}</dd></div>
           <div><dt>Concentration</dt><dd>${esc(p.type)}</dd></div>
           <div><dt>Contenance</dt><dd>${aVenir(p.contenance)}</dd></div>
           <div><dt>Prix</dt><dd>${aVenir(p.prix)}</dd></div>
@@ -281,13 +292,49 @@ function fiche() {
     </nav>
 
     <section class="references autres" aria-labelledby="autres-titre">
-      <h2 id="autres-titre">Les autres références</h2>
-      <ul class="grille">${PARFUMS.filter((x) => x !== p).map(carte).join("")}</ul>
+      <h2 id="autres-titre">${memeFamille.length && connue ? `Dans la même famille` : `D'autres références`}</h2>
+      ${memeFamille.length && connue ? `<p class="references-intro">${esc(fam.nom)}</p>` : ""}
+      <ul class="grille">${voisines.map(carte).join("")}</ul>
+      <p class="autres-tout"><a class="bouton" href="references.html">Toutes nos références</a></p>
     </section>`;
 
   flacon3d(racine.querySelector("#fiche-vue"), p.id);
 }
 
+// ---------- Toutes nos références (references.html), rangées par famille olfactive ----------
+function toutes() {
+  const racine = document.querySelector("#toutes");
+  if (!racine) return;
+  const familles = CATEGORIES
+    .map((c) => ({ ...c, parfums: PARFUMS.filter((p) => p.categorie === c.id) }))
+    .filter((c) => c.parfums.length);
+  // une référence sans famille connue reste visible, rangée avec celles « bientôt dévoilées »
+  const orphelins = PARFUMS.filter((p) => !categorie(p));
+  if (orphelins.length) {
+    const avenir = familles.find((c) => c.id === "a-venir");
+    if (avenir) avenir.parfums.push(...orphelins);
+    else familles.push({ ...CATEGORIES.find((c) => c.id === "a-venir"), parfums: orphelins });
+  }
+  const pluriel = (n) => `${n} référence${n > 1 ? "s" : ""}`;
+
+  racine.querySelector(".toutes-nombre").textContent = enLettres(PARFUMS.length);
+  racine.querySelector(".familles").innerHTML = familles.map((c) =>
+    `<a href="#famille-${c.id}">${esc(c.nom)}<span>${c.parfums.length}</span></a>`).join("");
+  racine.querySelector(".toutes-liste").innerHTML = familles.map((c, n) => `
+    <section class="famille" id="famille-${c.id}" aria-labelledby="famille-${c.id}-titre">
+      <header class="famille-tete">
+        <span class="famille-num" aria-hidden="true">${romain(n + 1)}</span>
+        <div>
+          <h2 id="famille-${c.id}-titre">${esc(c.nom)}</h2>
+          <p>${esc(c.phrase)}</p>
+        </div>
+        <span class="famille-compte">${pluriel(c.parfums.length)}</span>
+      </header>
+      <ul class="grille">${c.parfums.map(carte).join("")}</ul>
+    </section>`).join("");
+}
+
 entete();
 accueil();
 fiche();
+toutes();

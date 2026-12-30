@@ -300,7 +300,7 @@ export function createBottle(element, id) {
       if (!mats) return; // pas encore construit : il le sera directement avec la bonne étiquette
       pirouette(() => habiller(p, t));
     },
-    precharger() { PARFUMS.forEach((p) => texture(p).catch(() => {})); },
+    precharger(liste = PARFUMS) { liste.forEach((p) => texture(p).catch(() => {})); },
     vue,
   };
 }

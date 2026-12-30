@@ -3,12 +3,13 @@
 // - hero : l'éclipse (js/eclipse-intro.js) avance au défilement, les phrases apparaissent lettre à lettre ;
 // - manifeste : les mots s'allument au défilement, deux photos flottent en profondeur ;
 // - collection : la scène reste à l'écran, le défilement fait passer les références et tourne le flacon ;
-// - références : galerie horizontale, photos en parallaxe ;
+// - références : galerie horizontale, photos en parallaxe, puis « Voir plus » vers la page de toutes les références ;
+// - toutes les références (references.html) : les familles et leurs cartes entrent au défilement ;
 // - La Maison : la page passe à la nuit pendant qu'une éclipse se produit ;
 // - curseur doré, boutons aimantés, rideau entre les pages.
 // Sans GSAP (pas de réseau) ou avec « animations réduites » : tout reste visible et utilisable, sans mouvement.
 import { collection } from "./site.js";
-import { PARFUMS } from "./parfums.js";
+import { ACCUEIL } from "./parfums.js";
 
 const { gsap, ScrollTrigger, SplitText, Lenis } = window;
 const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -73,6 +74,7 @@ function demarrer() {
     ouverture(lenis, transition);
   } else {
     fichePage();
+    referencesPage();
   }
   revelations();
 
@@ -185,7 +187,7 @@ function manifeste() {
 function collectionAnimee(mm, lenis) {
   const section = $("#collection");
   if (!section) return;
-  const n = PARFUMS.length;
+  const n = ACCUEIL.length;
   const vue = $(".collection-vue", section);
 
   // Le flacon penche un peu avec la vitesse du défilement, et tourne au fil des références.
@@ -378,6 +380,31 @@ function fichePage() {
     if (img) gsap.fromTo(img, { scale: 1.2 }, { scale: 1, ease: "none", scrollTrigger: { trigger: fig, start: "top bottom", end: "bottom top", scrub: true } });
   }
   gsap.from($$(".autres .ref", fiche), { y: 50, autoAlpha: 0, duration: 1, stagger: 0.1, ease: "power3.out", scrollTrigger: { trigger: ".autres", start: "top 80%" } });
+}
+
+// ---------- Toutes nos références : le titre monte lettre à lettre, chaque famille entre à son tour ----------
+function referencesPage() {
+  const page = $("#toutes");
+  if (!page) return;
+  const h1 = $(".toutes-haut h1", page);
+  const tl = gsap.timeline({ delay: 0.15 });
+  if (h1) tl.from(new SplitText(h1, { type: "chars", mask: "chars" }).chars, { yPercent: 110, duration: 1.1, stagger: 0.025, ease: "power4.out" }, 0);
+  tl.from($$(".fil, .toutes-haut > :not(h1)", page), { y: 30, autoAlpha: 0, duration: 1, stagger: 0.08, ease: "power3.out" }, 0.25)
+    .from($$(".familles a", page), { y: 16, autoAlpha: 0, duration: 0.8, stagger: 0.05, ease: "power3.out" }, 0.5);
+
+  for (const famille of $$(".famille", page)) {
+    gsap.from($$(".famille-tete > *", famille), {
+      y: 36, autoAlpha: 0, duration: 1, stagger: 0.08, ease: "power3.out",
+      scrollTrigger: { trigger: famille, start: "top 82%" },
+    });
+    for (const fig of $$(".ref-photo", famille)) {
+      gsap.fromTo(fig, { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.4, ease: "expo.inOut", scrollTrigger: { trigger: fig, start: "top 88%" } });
+    }
+    gsap.from($$(".ref-type, .ref-nom, .ref-accroche, .ref-lien", famille), {
+      y: 20, autoAlpha: 0, duration: 0.9, stagger: 0.03, ease: "power3.out",
+      scrollTrigger: { trigger: $(".grille", famille), start: "top 80%" },
+    });
+  }
 }
 
 // ---------- Révélations communes ----------

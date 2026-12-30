@@ -18,7 +18,7 @@
 * { box-sizing: border-box; }
 html { background: var(--noir); color: var(--blanc); font-family: var(--serif); scroll-behavior: smooth; scroll-padding-top: var(--haut-entete); }
 body { margin: 0; }
-body.page-fiche { background: var(--ivoire); }
+body.page-fiche, body.page-references { background: var(--ivoire); }
 img { max-width: 100%; display: block; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 /* Défilement doux (Lenis) */
@@ -108,7 +108,7 @@ html.lenis, html.lenis body { height: auto; }
   color: var(--encre);
   transition: opacity 0.5s ease, transform 0.5s ease, background-color 0.3s ease, box-shadow 0.3s ease;
 }
-.page-fiche .entete { position: sticky; }
+.page-fiche .entete, .page-references .entete { position: sticky; }
 .entete.est-colle { background: rgba(247, 242, 232, 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--filet); }
 .entete.est-cache, .entete.est-replie { opacity: 0; transform: translateY(-100%); pointer-events: none; }
 /* sur la nuit (La Maison, pied de page) : texte ivoire, verre fumé sombre */
@@ -214,6 +214,15 @@ html.lenis, html.lenis body { height: auto; }
 }
 .choix button:hover { border-color: var(--or-fonce); }
 .choix button[aria-pressed="true"] { border-color: var(--or-fonce); background: #fffdf8; box-shadow: 0 6px 18px -12px rgba(120, 92, 40, 0.6); }
+.choix-plus {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 10px;
+  border: 1px dashed var(--or-fonce); border-radius: 999px; color: var(--or-fonce); text-decoration: none; font-size: 0.98rem;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+.choix-plus-rond { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid currentColor; font-size: 1rem; line-height: 1; transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.choix-plus:hover, .choix-plus:focus-visible { border-style: solid; background: var(--encre); border-color: var(--encre); color: var(--ivoire); }
+.choix-plus:hover .choix-plus-rond { transform: rotate(90deg); color: var(--or); }
+@media (prefers-reduced-motion: reduce) { .choix-plus-rond { transition: none; } .choix-plus:hover .choix-plus-rond { transform: none; } }
 .pastille {
   width: 22px; height: 22px; border-radius: 50%; flex: none;
   background: var(--etiquette); box-shadow: inset 0 0 0 2px var(--etiquette), inset 0 0 0 3px var(--dorure);
@@ -262,6 +271,7 @@ html.lenis, html.lenis body { height: auto; }
 .pied-bloc ul { list-style: none; margin: 0; padding: 0; }
 .pied-references { columns: 2; column-gap: 2.5rem; }
 .pied-references li { break-inside: avoid; }
+.pied-references .pied-tout { column-span: all; margin-top: 0.8rem; color: var(--or); opacity: 1; }
 .pied a { color: inherit; text-decoration: none; }
 .pied a:hover { color: var(--or); }
 .pied .a-venir { color: #b9ae98; }
@@ -487,3 +497,46 @@ html.lenis, html.lenis body { height: auto; }
 @media (max-width: 760px) {
   .entete.sur-nuit nav, .entete.sur-nuit.est-ouvert { background: #14110d; }
 }
+
+/* ---------- Accueil : « Voir plus », au bout de la galerie des références ---------- */
+.gh-plus { flex: none; align-self: center; width: min(22vw, 300px); display: flex; flex-direction: column; align-items: center; gap: 1.1rem; text-align: center; color: var(--encre); text-decoration: none; }
+.gh-plus-rond {
+  display: grid; place-items: center; width: clamp(96px, 9vw, 140px); aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid var(--or-fonce); color: var(--or-fonce); font-size: 2.4rem; line-height: 1;
+  transition: background-color 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.5s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.gh-plus:hover .gh-plus-rond, .gh-plus:focus-visible .gh-plus-rond { background: var(--encre); color: var(--or); transform: scale(1.06) rotate(90deg); }
+.gh-plus:focus-visible { outline: none; }
+.gh-plus:focus-visible .gh-plus-rond { outline: 1px solid var(--or-fonce); outline-offset: 6px; }
+.gh-plus-texte { font-size: 0.85rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--or-fonce); }
+.gh-plus-sous { max-width: 16em; font-size: 1.05rem; font-style: italic; line-height: 1.4; color: var(--encre-2); }
+@media (max-width: 899px) { .gh-plus { width: auto; margin: 64px auto 0; } }
+@media (prefers-reduced-motion: reduce) { .gh-plus-rond { transition: none; } .gh-plus:hover .gh-plus-rond { transform: none; } }
+
+/* ---------- Fiche : lien vers toutes les références ---------- */
+.autres-tout { margin: 2.8rem 0 0; text-align: center; }
+
+/* ---------- Toutes nos références (references.html) ---------- */
+.toutes { max-width: var(--large); margin: 0 auto; padding: 8px 24px clamp(64px, 9vw, 120px); }
+.toutes-haut { text-align: center; padding: clamp(48px, 8vw, 96px) 0 clamp(24px, 4vw, 40px); }
+.toutes-haut h1 { margin: 0 0 1rem; font-size: clamp(2.4rem, 5.4vw, 4.4rem); line-height: 1.04; font-style: italic; font-weight: 400 !important; color: var(--encre) !important; }
+.toutes-sous { max-width: 34em; margin: 0 auto 2.4rem; font-size: 1.2rem; font-style: italic; color: var(--encre-2); }
+.familles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.familles a {
+  display: inline-flex; align-items: center; gap: 0.7em; padding: 0.7em 1.25em; border: 1px solid var(--filet); border-radius: 999px;
+  color: var(--encre); text-decoration: none; font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase;
+  transition: border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease;
+}
+.familles a span { color: var(--or-fonce); letter-spacing: 0; font-variant-numeric: tabular-nums; transition: color 0.3s ease; }
+.familles a:hover, .familles a:focus-visible { border-color: var(--encre); background: var(--encre); color: var(--ivoire); }
+.familles a:hover span, .familles a:focus-visible span { color: var(--or); }
+.famille { padding-top: clamp(56px, 7vw, 96px); scroll-margin-top: calc(var(--haut-entete) + 16px); }
+.famille-tete {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: clamp(16px, 3vw, 40px);
+  margin-bottom: clamp(24px, 3.5vw, 40px); padding-bottom: 1.4rem; border-bottom: 1px solid var(--filet);
+}
+.famille-num { font-size: clamp(2.6rem, 5vw, 4.2rem); line-height: 0.9; font-style: italic; color: var(--ivoire); -webkit-text-stroke: 1px var(--or-fonce); }
+.famille-tete h2 { margin: 0 0 0.3rem; font-size: clamp(1.6rem, 3.4vw, 2.4rem); letter-spacing: 0.14em; text-transform: uppercase; }
+.famille-tete p { margin: 0; font-size: 1.1rem; font-style: italic; color: var(--encre-2); }
+.famille-compte { white-space: nowrap; font-size: 0.75rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--or-fonce); }
+@media (max-width: 640px) { .famille-tete { grid-template-columns: auto 1fr; align-items: start; } .famille-num { font-size: 2.6rem; } .famille-compte { grid-column: 2; } }
